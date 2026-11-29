@@ -26,6 +26,13 @@ Numerical ranges
 - :cpp:func:`xt::linspace(start, stop, num_samples) <xt::linspace>`: generates num_samples evenly spaced numbers over given interval.
 - :cpp:func:`xt::logspace(start, stop, num_samples) <xt::logspace>`: generates num_samples evenly spaced on a log scale over given interval
 
+Window functions
+----------------
+
+- :cpp:func:`xt::hanning(size) <xt::hanning>`: generates a symmetric Hann window.
+  Non-positive sizes produce an empty expression; a size of one produces ``{1.}``.
+  The default value type is ``double``; use ``xt::hanning<float>(size)`` for ``float`` values.
+
 Joining expressions
 -------------------
 
