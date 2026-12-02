@@ -1778,6 +1778,18 @@ namespace xt
         return xt::all(isclose(std::forward<E1>(e1), std::forward<E2>(e2), rtol, atol));
     }
 
+    // Deduce the flag type so taking the address of the four-argument overload remains unambiguous.
+    /**
+     * @overload
+     * @param equal_nan if true, NaN values at the same position compare equal
+     */
+    template <class E1, class E2, class EqualNan>
+        requires std::is_convertible_v<EqualNan, bool>
+    inline auto allclose(E1&& e1, E2&& e2, double rtol, double atol, EqualNan equal_nan)
+    {
+        return xt::all(isclose(std::forward<E1>(e1), std::forward<E2>(e2), rtol, atol, std::move(equal_nan)));
+    }
+
     /**********************
      * Reducing functions *
      **********************/
