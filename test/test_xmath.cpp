@@ -725,9 +725,17 @@ namespace xt
         b(0, 0) = nan("n");
         EXPECT_FALSE(isclose(a, b)(0, 0));
         EXPECT_FALSE(isclose(a, b)(0, 0));
+        EXPECT_FALSE(allclose(a, b, 1e-05, 1e-08, true));
         a(0, 0) = nan("n");
         EXPECT_FALSE(isclose(a, b)(0, 0));
         EXPECT_TRUE(isclose(a, b, 1, 1, true)(0, 0));
+        EXPECT_FALSE(allclose(a, b));
+        EXPECT_TRUE(allclose(a, b, 1e-05, 1e-08, true));
+        EXPECT_FALSE(allclose(a, b, 1e-05, 1e-08, false));
+
+        using array_ref = const xarray<double>&;
+        const auto allclose_function = &allclose<array_ref, array_ref>;
+        EXPECT_FALSE(allclose_function(a, b, 1e-05, 1e-08));
     }
 
     TEST(xmath, isclose_int)
