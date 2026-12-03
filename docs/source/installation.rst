@@ -50,6 +50,15 @@ A package for xtensor is available on Debian.
 
     sudo apt-get install xtensor-dev
 
+Using the openSUSE package
+--------------------------
+
+A package for xtensor is available on openSUSE.
+
+.. code::
+
+    sudo zypper install xtensor-devel
+
 .. image:: spack.svg
 
 Using the Spack package
