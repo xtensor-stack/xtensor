@@ -1,4 +1,4 @@
-/***************************************************************************
+﻿/***************************************************************************
  * Copyright (c) Johan Mabille, Sylvain Corlay and Wolf Vollprecht          *
  * Copyright (c) QuantStack                                                 *
  *                                                                          *
@@ -12,6 +12,7 @@
 
 #include <complex>
 #include <cstddef>
+#include <functional>
 #include <iomanip>
 #include <iostream>
 #include <sstream>
@@ -40,6 +41,8 @@ namespace xt
             int line_width = 75;
             int threshold = 1000;
             int precision = -1;  // default precision
+            std::string open_brace = "{";
+            std::string close_brace = "}";
         };
 
         inline print_options_impl& print_options()
@@ -57,6 +60,16 @@ namespace xt
         inline void set_line_width(int line_width)
         {
             print_options().line_width = line_width;
+        }
+
+        inline void set_open_brace(const std::string& brace)
+        {
+            print_options().open_brace = brace;
+        }
+
+        inline void set_close_brace(const std::string& brace)
+        {
+            print_options().close_brace = brace;
         }
 
         /**
@@ -214,7 +227,7 @@ namespace xt
                 const size_type ewp2 = static_cast<size_type>(element_width) + size_type(2);
                 const size_type line_lim = static_cast<size_type>(std::floor(line_width / ewp2));
 
-                out << '{';
+                out << print_options::print_options().open_brace;
                 for (; i != size_type(view.shape()[0] - 1); ++i)
                 {
                     if (edgeitems && size_type(view.shape()[0]) > (edgeitems * 2) && i == edgeitems)
@@ -258,7 +271,7 @@ namespace xt
                     out << std::endl << indents;
                 }
                 slices.push_back(static_cast<int>(i));
-                xoutput(out, e, slices, printer, blanks + 1, element_width, edgeitems, line_width) << '}';
+                xoutput(out, e, slices, printer, blanks + 1, element_width, edgeitems, line_width) << print_options::print_options().close_brace;
                 slices.pop_back();
             }
             return out;
@@ -742,7 +755,9 @@ namespace xt
         {
             out.iword(precision::id()) = long(0);
         }
-
+        res.open_brace = print_options::print_options().open_brace;
+        res.close_brace = print_options::print_options().close_brace;
+        
         return res;
     }
 
@@ -799,7 +814,7 @@ namespace xt
         }
         if (sz == 0)
         {
-            out << "{}";
+            out << po.open_brace << po.close_brace;
             return out;
         }
 
