@@ -267,7 +267,7 @@ namespace xt
         std::vector<double> data = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12};
         std::copy(data.cbegin(), data.cend(), a.template begin<layout_type::row_major>());
 
-        auto r0 = range(1, 3);
+        const auto r0 = range(1, 3);
         auto r1 = range(0, 3);
         auto view0 = view(a, r0, r1);
 
