@@ -10,6 +10,9 @@
 #ifndef XTENSOR_AXIS_SLICE_ITERATOR_HPP
 #define XTENSOR_AXIS_SLICE_ITERATOR_HPP
 
+#include <memory>
+#include <optional>
+
 #include "../views/xstrided_view.hpp"
 
 namespace xt
@@ -47,6 +50,9 @@ namespace xt
         template <class CTA>
         xaxis_slice_iterator(CTA&& e, size_type axis, size_type index, size_type offset);
 
+        xaxis_slice_iterator(const self_type&) = default;
+        self_type& operator=(const self_type& rhs);
+
         self_type& operator++();
         self_type operator++(int);
 
@@ -57,19 +63,13 @@ namespace xt
 
     private:
 
-        using storing_type = xtl::ptr_closure_type_t<CT>;
-        mutable storing_type p_expression;
         size_type m_index;
-        size_type m_offset;
         size_type m_axis_stride;
         size_type m_lower_shape;
         size_type m_upper_shape;
         size_type m_iter_size;
         bool m_is_target_axis;
-        value_type m_sv;
-
-        template <class T, class CTA>
-        T get_storage_init(CTA&& e) const;
+        std::optional<value_type> m_sv;
     };
 
     template <class CT>
@@ -93,20 +93,6 @@ namespace xt
     /***************************************
      * xaxis_slice_iterator implementation *
      ***************************************/
-
-    template <class CT>
-    template <class T, class CTA>
-    T xaxis_slice_iterator<CT>::get_storage_init(CTA&& e) const
-    {
-        if constexpr (xtl::pointer_concept<T>)
-        {
-            return &e;
-        }
-        else
-        {
-            return e;
-        }
-    }
 
     /**
      * @name Constructors
@@ -136,21 +122,12 @@ namespace xt
     template <class CT>
     template <class CTA>
     inline xaxis_slice_iterator<CT>::xaxis_slice_iterator(CTA&& e, size_type axis, size_type index, size_type offset)
-        : p_expression(get_storage_init<storing_type>(std::forward<CTA>(e)))
-        , m_index(index)
-        , m_offset(offset)
+        : m_index(index)
         , m_axis_stride(static_cast<size_type>(e.strides()[axis]) * (e.shape()[axis] - 1u))
         , m_lower_shape(0)
         , m_upper_shape(0)
         , m_iter_size(0)
         , m_is_target_axis(false)
-        , m_sv(strided_view(
-              std::forward<CT>(e),
-              std::forward<shape_type>({e.shape()[axis]}),
-              std::forward<strides_type>({e.strides()[axis]}),
-              offset,
-              e.layout()
-          ))
     {
         if (e.layout() == layout_type::row_major)
         {
@@ -175,6 +152,30 @@ namespace xt
             m_iter_size = std::accumulate(e.shape().begin(), e.shape().end() - 1, size_t(1), std::multiplies<>());
         }
         m_upper_shape = m_lower_shape + m_axis_stride;
+        m_sv.emplace(
+            std::forward<CT>(e),
+            shape_type{e.shape()[axis]},
+            strides_type{e.strides()[axis]},
+            offset,
+            e.layout()
+        );
+    }
+
+    template <class CT>
+    inline auto xaxis_slice_iterator<CT>::operator=(const self_type& rhs) -> self_type&
+    {
+        if (this != &rhs)
+        {
+            // Assigning the view would copy elements instead of rebinding the iterator.
+            m_sv.emplace(*rhs.m_sv);
+            m_index = rhs.m_index;
+            m_axis_stride = rhs.m_axis_stride;
+            m_lower_shape = rhs.m_lower_shape;
+            m_upper_shape = rhs.m_upper_shape;
+            m_iter_size = rhs.m_iter_size;
+            m_is_target_axis = rhs.m_is_target_axis;
+        }
+        return *this;
     }
 
     //@}
@@ -190,13 +191,13 @@ namespace xt
     inline auto xaxis_slice_iterator<CT>::operator++() -> self_type&
     {
         ++m_index;
-        ++m_offset;
-        auto index_compare = (m_offset % m_iter_size);
+        auto offset = m_sv->data_offset() + 1;
+        auto index_compare = offset % m_iter_size;
         if (m_is_target_axis || (m_upper_shape >= index_compare && index_compare >= m_lower_shape))
         {
-            m_offset += m_axis_stride;
+            offset += m_axis_stride;
         }
-        m_sv.set_offset(m_offset);
+        m_sv->set_offset(offset);
         return *this;
     }
 
@@ -226,7 +227,7 @@ namespace xt
     template <class CT>
     inline auto xaxis_slice_iterator<CT>::operator*() const -> reference
     {
-        return m_sv;
+        return *m_sv;
     }
 
     /**
@@ -254,7 +255,15 @@ namespace xt
     template <class CT>
     inline bool xaxis_slice_iterator<CT>::equal(const self_type& rhs) const
     {
-        return p_expression == rhs.p_expression && m_index == rhs.m_index;
+        if constexpr (std::is_reference_v<CT>)
+        {
+            return std::addressof(m_sv->expression()) == std::addressof(rhs.m_sv->expression())
+                   && m_index == rhs.m_index;
+        }
+        else
+        {
+            return m_sv->expression() == rhs.m_sv->expression() && m_index == rhs.m_index;
+        }
     }
 
     /**
