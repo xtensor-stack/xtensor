@@ -1935,7 +1935,7 @@ namespace xt
         class W,
         class X,
         class EVS = DEFAULT_STRATEGY_REDUCERS,
-        XTL_REQUIRES(is_reducer_options<EVS>, std::negation<xtl::is_integral<X>>)>
+        XTL_REQUIRES(is_reducer_options<EVS>, std::negation<xtl::is_integral<std::decay_t<X>>>)>
     inline auto average(E&& e, W&& weights, X&& axes, EVS ev = EVS())
     {
         xindex_type_t<typename std::decay_t<E>::shape_type> broadcast_shape;
@@ -1979,7 +1979,7 @@ namespace xt
         XTL_REQUIRES(is_reducer_options<EVS>, xtl::is_integral<X>)>
     inline auto average(E&& e, W&& weights, X axis, EVS ev = EVS())
     {
-        return average(std::forward<E>(e), std::forward<W>(weights), {axis}, std::forward<EVS>(ev));
+        return average<T>(std::forward<E>(e), std::forward<W>(weights), {axis}, std::forward<EVS>(ev));
     }
 
     template <class T = void, class E, class W, class X, std::size_t N, class EVS = DEFAULT_STRATEGY_REDUCERS>

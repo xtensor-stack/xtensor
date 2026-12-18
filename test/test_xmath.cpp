@@ -887,6 +887,18 @@ namespace xt
         EXPECT_EQ(xt::average(v, w, {0, 1})(), m);
     }
 
+    TEST(xmath, average_scalar_axis_accumulator)
+    {
+        xt::xtensor<int, 2> values = {{1, 2}, {3, 4}};
+        xt::xtensor<int, 1> weights = {1, 1};
+
+        auto lazy = xt::average<double>(values, weights, 1);
+        const int axis = -1;
+        auto immediate = xt::average<double>(values, weights, axis, xt::evaluation_strategy::immediate);
+        EXPECT_EQ(lazy(0), 1.5);
+        EXPECT_EQ(immediate(1), 3.5);
+    }
+
     /************************
      * Linear interpolation *
      ************************/
