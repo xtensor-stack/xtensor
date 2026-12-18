@@ -5,6 +5,10 @@ on:
     branches:
     - master
 
+concurrency:
+  group: gh-pages
+  cancel-in-progress: true
+
 defaults:
   run:
     shell: bash -l {0}
