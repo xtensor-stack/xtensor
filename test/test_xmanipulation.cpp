@@ -444,10 +444,28 @@ namespace xt
         }
         {
             xtensor<double, 2> e = {{1, 2, 3}, {4, 5, 6}};
-            xtensor<double, 2> t = xt::flip(e);
+            const auto original = e;
+            auto t = xt::flip(e);
             xtensor<double, 2> expected = {{6, 5, 4}, {3, 2, 1}};
             ASSERT_EQ(expected, t);
+            EXPECT_EQ(original, e);
+
+            t(0, 0) = 42;
+            EXPECT_EQ(e(1, 2), 42);
         }
+    }
+
+    TEST(xmanipulation, flip_expression)
+    {
+        xarray<int> a = {{1, 2, 3}, {4, 5, 6}};
+        xarray<int> b = {10, 20, 30};
+        auto reversed = xt::flip(a + b);
+        auto columns = xt::flip(a + b, 1);
+
+        b(2) = 40;
+        xarray<int> expected = {{46, 25, 14}, {43, 22, 11}};
+        EXPECT_EQ(expected, reversed);
+        EXPECT_EQ(columns(0, 0), 43);
     }
 
     TEST(xmanipulation, rot90)

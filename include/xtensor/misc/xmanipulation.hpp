@@ -803,6 +803,40 @@ namespace xt
      * flip implementation *
      ***********************/
 
+    namespace detail
+    {
+        template <class E>
+        inline auto flip_impl(E&& e, std::size_t first, std::size_t last)
+        {
+            using shape_type = xindex_type_t<typename std::decay_t<E>::shape_type>;
+
+            shape_type shape;
+            resize_container(shape, e.dimension());
+            std::copy_n(e.shape().cbegin(), e.dimension(), shape.begin());
+
+            get_strides_t<shape_type> strides;
+            const auto& old_strides = get_strides<XTENSOR_DEFAULT_TRAVERSAL>(e);
+            resize_container(strides, old_strides.size());
+            std::copy_n(old_strides.cbegin(), old_strides.size(), strides.begin());
+
+            auto offset = static_cast<std::ptrdiff_t>(get_offset<XTENSOR_DEFAULT_TRAVERSAL>(e));
+            if (e.size() != 0)
+            {
+                for (std::size_t i = first; i < last; ++i)
+                {
+                    offset += strides[i] * (static_cast<std::ptrdiff_t>(shape[i]) - 1);
+                    strides[i] = -strides[i];
+                }
+            }
+            return strided_view(
+                std::forward<E>(e),
+                std::move(shape),
+                std::move(strides),
+                static_cast<std::size_t>(offset)
+            );
+        }
+    }
+
     /**
      * Reverse the order of elements in an xexpression along every axis.
      *
@@ -813,13 +847,7 @@ namespace xt
     template <class E>
     inline auto flip(E&& e)
     {
-        using size_type = typename std::decay_t<E>::size_type;
-        auto r = flip(e, 0);
-        for (size_type d = 1; d < e.dimension(); ++d)
-        {
-            r = flip(r, d);
-        }
-        return r;
+        return detail::flip_impl(std::forward<E>(e), 0, e.dimension());
     }
 
     /**
@@ -836,24 +864,7 @@ namespace xt
     template <class E>
     inline auto flip(E&& e, std::size_t axis)
     {
-        using shape_type = xindex_type_t<typename std::decay_t<E>::shape_type>;
-
-        shape_type shape;
-        resize_container(shape, e.shape().size());
-        std::copy_n(e.shape().cbegin(), e.shape().size(), shape.begin());
-
-        get_strides_t<shape_type> strides;
-        decltype(auto) old_strides = detail::get_strides<XTENSOR_DEFAULT_LAYOUT>(e);
-        resize_container(strides, old_strides.size());
-        std::copy_n(old_strides.cbegin(), old_strides.size(), strides.begin());
-
-        strides[axis] *= -1;
-        std::size_t offset = static_cast<std::size_t>(
-            static_cast<std::ptrdiff_t>(e.data_offset())
-            + old_strides[axis] * (static_cast<std::ptrdiff_t>(e.shape()[axis]) - 1)
-        );
-
-        return strided_view(std::forward<E>(e), std::move(shape), std::move(strides), offset);
+        return detail::flip_impl(std::forward<E>(e), axis, axis + 1);
     }
 
     /************************
