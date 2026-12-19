@@ -39,6 +39,8 @@ Defined in ``xtensor/generators/xbuilder.hpp``
 
 .. doxygenfunction:: xt::logspace
 
+.. doxygenfunction:: xt::hanning
+
 .. doxygenfunction:: xt::concatenate(std::tuple<CT...>&&, std::size_t)
 
 .. doxygenfunction:: xt::stack

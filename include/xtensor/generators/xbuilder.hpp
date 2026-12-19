@@ -19,6 +19,8 @@
 #include <cmath>
 #include <cstddef>
 #include <functional>
+#include <numbers>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -464,6 +466,57 @@ namespace xt
         return detail::make_xgenerator(
             detail::arange_generator<fp_type, T>(fp_type(start), fp_type(stop), step, num_samples, endpoint),
             {num_samples}
+        );
+    }
+
+    namespace detail
+    {
+        template <class T>
+        class hanning_fn
+        {
+        public:
+
+            using value_type = T;
+
+            hanning_fn(std::size_t size)
+                : m_size(size)
+            {
+            }
+
+            template <class It>
+            inline T operator()(const It& /*begin*/, const It& end) const
+            {
+                if (m_size == 1)
+                {
+                    return T(1);
+                }
+                T phase = T(2) * std::numbers::pi_v<T>
+                          * static_cast<T>(*(end - 1)) / static_cast<T>(m_size - 1);
+                return T(0.5) - T(0.5) * std::cos(phase);
+            }
+
+        private:
+
+            std::size_t m_size;
+        };
+    }
+
+    /**
+     * Generates a symmetric Hann window of length @a size.
+     * The values are 0.5 - 0.5 * cos(2 * pi * n / (size - 1)).
+     * Returns an empty expression for non-positive sizes and a single one for size 1.
+     * @param size number of samples
+     * @tparam T floating-point value_type of the expression (defaults to double)
+     * @return xgenerator that generates the values on access
+     */
+    template <class T = double>
+    inline auto hanning(std::ptrdiff_t size)
+    {
+        static_assert(std::is_floating_point<T>::value, "hanning requires a floating-point value type");
+        std::size_t count = size > 0 ? static_cast<std::size_t>(size) : 0;
+        return detail::make_xgenerator(
+            detail::fn_impl<detail::hanning_fn<T>>(detail::hanning_fn<T>(count)),
+            {count}
         );
     }
 
