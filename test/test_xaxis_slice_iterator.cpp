@@ -7,6 +7,8 @@
  * The full license is in the file LICENSE, distributed with this software. *
  ****************************************************************************/
 
+#include <algorithm>
+
 #include "xtensor/containers/xarray.hpp"
 #include "xtensor/views/xaxis_slice_iterator.hpp"
 
@@ -85,6 +87,40 @@ namespace xt
         EXPECT_EQ(a(0, 1, 1), (*iter)(1));
         EXPECT_EQ(a(0, 1, 2), (*iter)(2));
         EXPECT_EQ(a(0, 1, 3), (*iter)(3));
+    }
+
+    TEST(xaxis_slice_iterator, lower_bound_const)
+    {
+        const xarray<int, layout_type::row_major> a = get_slice_test_array();
+        auto end = axis_slice_end(a, 0);
+        auto it = std::lower_bound(
+            axis_slice_begin(a, 0),
+            end,
+            8,
+            [](const auto& slice, int value)
+            {
+                return slice[0] < value;
+            }
+        );
+        REQUIRE(it != end);
+        EXPECT_EQ((*it)[0], 8);
+        EXPECT_EQ((*it)[1], 20);
+    }
+
+    TEST(xaxis_slice_iterator, copy_assignment)
+    {
+        xarray<int> a = {{1, 2}, {3, 4}};
+        xarray<int> b = {{5, 6, 7}, {8, 9, 10}};
+        auto it = axis_slice_begin(a, 1);
+        auto other = axis_slice_begin(b, 0);
+        ++other;
+
+        it = other;
+        EXPECT_EQ(a(0, 0), 1);
+        (*it)[0] = 42;
+        EXPECT_EQ(b(0, 1), 42);
+        ++it;
+        EXPECT_EQ((*it)[0], 7);
     }
 
     TEST(xaxis_slice_iterator, axis_0)
