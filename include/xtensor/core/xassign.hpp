@@ -366,6 +366,13 @@ namespace xt
             return true;
         }
 
+        template <class F, class... CT, class P>
+        bool get_rhs_triviality(const xshared_expression<xfunction<F, CT...>>& rhs, P)
+        {
+            // Both resize and assert_compatible_shape have already requested the RHS shape.
+            return rhs.m_ptr->m_cache.is_trivial;
+        }
+
         template <class F, class R, class... CT, class P>
         bool get_rhs_triviality(const xfunction<F, R, CT...>& rhs, P)
         {
@@ -472,13 +479,10 @@ namespace xt
 
     template <class Tag>
     template <class E1, class E2, class P>
-    inline bool xexpression_assigner<Tag>::resize(E1& e1, const E2& e2, P)
+    inline bool xexpression_assigner<Tag>::resize(E1& e1, const E2& e2, P p)
     {
-        // If our RHS is not a xfunction, we know that the RHS is at least potentially trivial
-        // We check the strides of the RHS in detail::is_trivial_broadcast to see if they match up!
-        // So we can skip a shape copy and a call to broadcast_shape(...)
         e1.resize(e2.shape());
-        return true;
+        return detail::get_rhs_triviality(e2, p);
     }
 
     template <class Tag>
