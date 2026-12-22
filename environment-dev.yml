@@ -3,8 +3,8 @@ channels:
 - conda-forge
 dependencies:
 - cmake
-- xtl=0.8.0
-- xsimd=14.2.0
+- xtl=0.8.2
+- xsimd=14.3.0
 - nlohmann_json
 - doctest
 - pre-commit
