@@ -84,10 +84,14 @@ jobs:
         create-args: |
           ${{ (matrix.sys.name == 'tbb' || matrix.sys.name == 'xsimd-tbb' ) && 'tbb-devel' || '' }}
 
+    # GCC 13 randomly crashes (ICE in go_through_subreg, ira-conflicts.cc) on the TBB builds with
+    # -march=native, depending on the CPU of the ARM runner. Setting -march disables -march=native.
     - name: Configure using CMake
+      env:
+        ARCH_FLAGS: ${{ (matrix.os == 'ubuntu-24.04-arm' && matrix.sys.compiler == 'gcc' && matrix.sys.version == '13') && '-DCMAKE_CXX_FLAGS=-march=armv8-a' || '' }}
       run: |
         if [[ "${{matrix.sys.compiler}}" = "gcc" ]]; then export CC=gcc-${{matrix.sys.version}}; export CXX=g++-${{matrix.sys.version}}; else export CC=clang; export CXX=clang++; fi
-        cmake -G Ninja -Bbuild -DCMAKE_C_COMPILER=$CC -DCMAKE_CXX_COMPILER=$CXX -DCMAKE_INSTALL_PREFIX=$CONDA_PREFIX -DBUILD_TESTS=ON ${{ matrix.sys.flags }}
+        cmake -G Ninja -Bbuild -DCMAKE_C_COMPILER=$CC -DCMAKE_CXX_COMPILER=$CXX -DCMAKE_INSTALL_PREFIX=$CONDA_PREFIX -DBUILD_TESTS=ON ${{ matrix.sys.flags }} $ARCH_FLAGS
 
     - name: Install
       working-directory: build
