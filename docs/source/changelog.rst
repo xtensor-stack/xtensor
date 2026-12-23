@@ -7,6 +7,141 @@
 Changelog
 =========
 
+0.28.0
+------
+
+- Remove deprecated constexpr definitions
+  `# 2863 https://github.com/xtensor-stack/xtensor/pull/2863`
+- Fix potential termination with ``noexcept`` specifier
+  `# 2865 https://github.com/xtensor-stack/xtensor/pull/2865`
+- Replace Gitter with Zulip
+- Updated for_each to use a fold over recursion
+  `# 2872 https://github.com/xtensor-stack/xtensor/pull/2872`
+- Removed cached downloads on windows CI
+  `# 2875 https://github.com/xtensor-stack/xtensor/pull/2875`
+- Apply C++17 fold to accumulation
+  `# 2874 https://github.com/xtensor-stack/xtensor/pull/2874`
+- Refactor xfunction to use std::apply rather than index_sequence
+  `# 2876 https://github.com/xtensor-stack/xtensor/pull/2876`
+- Add clang 21 to linux CI and update actions/checkout
+  `# 2869 https://github.com/xtensor-stack/xtensor/pull/2869`
+- Removed deprecated osx 13 runner
+  `# 2879 https://github.com/xtensor-stack/xtensor/pull/2879`
+- Add support of 1D expression in xcsv
+  `# 2870 https://github.com/xtensor-stack/xtensor/pull/2870`
+- Added a mapper that maps the indices of a view to the indices of a container
+  `# 2880 https://github.com/xtensor-stack/xtensor/pull/2880`
+- Updated language-formatters-pre-commit-hooks
+  `# 2890 https://github.com/xtensor-stack/xtensor/pull/2890`
+- Fix NPY header length error due to signed->unsigned conversion
+  `# 2889 https://github.com/xtensor-stack/xtensor/pull/2889`
+- Fix errors and warnings in the documentation generation
+  `# 2891 https://github.com/xtensor-stack/xtensor/pull/2891`
+- Add warning about dangling references with lazy reducers in the documentation
+  `# 2882 https://github.com/xtensor-stack/xtensor/pull/2882`
+- Remove unused standard includes
+  `# 2894 https://github.com/xtensor-stack/xtensor/pull/2894`
+- Removed constexpr workarounds
+  `# 2895 https://github.com/xtensor-stack/xtensor/pull/2895`
+- Removed workaround for GCC4
+  `# 2898 https://github.com/xtensor-stack/xtensor/pull/2898`
+- Removed workaround for old compilers and old C++ standards
+  `# 2902 https://github.com/xtensor-stack/xtensor/pull/2902`
+- Removed xtrivially_default_constructible
+  `# 2903 https://github.com/xtensor-stack/xtensor/pull/2903`
+- Fix CSV reader to handle 8-bit integers
+  `# 2904 https://github.com/xtensor-stack/xtensor/pull/2904`
+- Fix xview assignment through leading newaxis slices
+  `# 2896 https://github.com/xtensor-stack/xtensor/pull/2896`
+- Update CI: Add clang 22
+  `# 2905 https://github.com/xtensor-stack/xtensor/pull/2905`
+- Fix clip function behavior when a_min is greater than a_max
+  `# 2909 https://github.com/xtensor-stack/xtensor/pull/2909`
+- Fixed lambda return type used in xfunction
+  `# 2913 https://github.com/xtensor-stack/xtensor/pull/2913`
+- Add Linux ARM builds
+  `# 2910 https://github.com/xtensor-stack/xtensor/pull/2910`
+- Use xcsv_config to configure dump_csv
+  `# 2906 https://github.com/xtensor-stack/xtensor/pull/2906`
+- Prevent buffer overflow when assigning to fixed-dimension xtensor with mismatched rank
+  `# 2907 https://github.com/xtensor-stack/xtensor/pull/2907`
+- Enhance xmasked_view support for output streaming
+  `# 2899 https://github.com/xtensor-stack/xtensor/pull/2899`
+- Fix xt::drop with variables
+  `# 2912 https://github.com/xtensor-stack/xtensor/pull/2912`
+- Fix reverse iterators xstorage
+  `# 2908 https://github.com/xtensor-stack/xtensor/pull/2908`
+- Fix vstack for mixed fixed-shape inputs
+  `# 2897 https://github.com/xtensor-stack/xtensor/pull/2897`
+- Add CodSpeed continuous performance testing
+  `# 2919 https://github.com/xtensor-stack/xtensor/pull/2919`
+- Fix poisson and geometric missing default for template parameter T
+  `# 2917 https://github.com/xtensor-stack/xtensor/pull/2917`
+- Fix negative axis handling in roll function
+  `# 2920 https://github.com/xtensor-stack/xtensor/pull/2920`
+- Fix infinite loop in xt::roll on arrays with a zero-length dimension
+  `# 2922 https://github.com/xtensor-stack/xtensor/pull/2922`
+- Fix linear iterators of xshared_expression
+  `# 2918 https://github.com/xtensor-stack/xtensor/pull/2918`
+- Upgraded to xsimd 14
+  `# 2924 https://github.com/xtensor-stack/xtensor/pull/2924`
+- Use namespace runner for codspeed benchmarks
+  `# 2925 https://github.com/xtensor-stack/xtensor/pull/2925`
+- Fix warnings from use of std::accumulate in xbuilder
+  `# 2926 https://github.com/xtensor-stack/xtensor/pull/2926`
+- Add ASAN CI build workflow
+  `# 2914 https://github.com/xtensor-stack/xtensor/pull/2914`
+- Change issue stalling to 1y
+  `# 2928 https://github.com/xtensor-stack/xtensor/pull/2928`
+- Partial elimination of TMP from xutils.hpp and patches for dependencies
+  `# 2923 https://github.com/xtensor-stack/xtensor/pull/2923`
+- Prevent view creation with underflowed size
+  `# 2927 https://github.com/xtensor-stack/xtensor/pull/2927`
+- Fix simd reshape lazy view
+  `# 2930 https://github.com/xtensor-stack/xtensor/pull/2930`
+- Add release workflow
+  `# 2931 https://github.com/xtensor-stack/xtensor/pull/2931`
+- Document drop index ordering and reset reused slice offsets
+  `# 2935 https://github.com/xtensor-stack/xtensor/pull/2935`
+- Document the header layout migration and update README examples
+  `# 2940 https://github.com/xtensor-stack/xtensor/pull/2940`
+- Fix squeeze offset for sliced views
+  `# 2933 https://github.com/xtensor-stack/xtensor/pull/2933`
+- Fix xgenerator memory overlap report to avoid in-place assignment corruption
+  `# 2936 https://github.com/xtensor-stack/xtensor/pull/2936`
+- Removed outdated image macos-14
+  `# 2965 https://github.com/xtensor-stack/xtensor/pull/2965`
+- Avoid GCC -Warray-bounds false positive on fixed-size shape copies
+  `# 2946 https://github.com/xtensor-stack/xtensor/pull/2946`
+- Refactored assignment, with assign policies for aliasing, broadcasting and parallelism
+  `# 2964 https://github.com/xtensor-stack/xtensor/pull/2964`
+- Fix -Wshadow and remaining -Wall -Wextra warnings
+  `# 2956 https://github.com/xtensor-stack/xtensor/pull/2956`
+- Return a value from xoptional_assembly_storage::data()
+  `# 2955 https://github.com/xtensor-stack/xtensor/pull/2955`
+- Fix conversion warnings in the library and tests
+  `# 2953 https://github.com/xtensor-stack/xtensor/pull/2953`
+- Keep xt::flip lazy for expressions and preserve the input array
+  `# 2978 https://github.com/xtensor-stack/xtensor/pull/2978`
+- Allow const ranges in xt::view
+  `# 2977 https://github.com/xtensor-stack/xtensor/pull/2977`
+- Added concurrency block to gh-pages workflow
+  `# 2981 https://github.com/xtensor-stack/xtensor/pull/2981`
+- Upgraded xtl and xsimd to latest versions
+  `# 2983 https://github.com/xtensor-stack/xtensor/pull/2983`
+- Add the normalized sinc function
+  `# 2966 https://github.com/xtensor-stack/xtensor/pull/2966`
+- Document installation with the openSUSE package
+  `# 2975 https://github.com/xtensor-stack/xtensor/pull/2975`
+- Support axis-aware any and all reductions
+  `# 2967 https://github.com/xtensor-stack/xtensor/pull/2967`
+- Fixed assignment to views when the right-hand side must be broadcast
+  `# 2984 https://github.com/xtensor-stack/xtensor/pull/2984`
+- Rewrote the assignment documentation and documented the assign policies
+  `# 2985 https://github.com/xtensor-stack/xtensor/pull/2985`
+- Fixed linter
+  `# 2986 https://github.com/xtensor-stack/xtensor/pull/2986`
+
 0.27.2
 ------
 

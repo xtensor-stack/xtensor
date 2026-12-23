@@ -11,8 +11,8 @@
 #define XTENSOR_CONFIG_HPP
 
 #define XTENSOR_VERSION_MAJOR 0
-#define XTENSOR_VERSION_MINOR 27
-#define XTENSOR_VERSION_PATCH 2
+#define XTENSOR_VERSION_MINOR 28
+#define XTENSOR_VERSION_PATCH 0
 
 
 // Define if the library is going to be using exceptions.
