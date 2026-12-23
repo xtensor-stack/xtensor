@@ -188,6 +188,9 @@ namespace xt
         using derived_type = D;
         using temporary_type = typename base_type::temporary_type;
 
+        template <class E, class P>
+        temporary_type make_temporary(const xexpression<E>& e, P p) const;
+
         derived_type& assign_temporary(temporary_type&&);
 
         template <class E, class P>
@@ -264,6 +267,9 @@ namespace xt
         using base_type = xsemantic_base<D>;
         using derived_type = D;
         using temporary_type = typename base_type::temporary_type;
+
+        template <class E, class P>
+        temporary_type make_temporary(const xexpression<E>& e, P p) const;
 
         derived_type& assign_temporary(temporary_type&&);
 
@@ -519,15 +525,12 @@ namespace xt
         if constexpr (has_aliasing<P>)
         {
 #ifdef XTENSOR_FORCE_TEMPORARY_MEMORY_IN_ASSIGNMENTS
-            temporary_type tmp(e);
-            return this->derived_cast().assign_temporary(std::move(tmp));
+            return this->derived_cast().assign_temporary(this->derived_cast().make_temporary(e, p));
 #else
-            auto&& this_derived = this->derived_cast();
-            auto memory_checker = make_overlapping_memory_checker(this_derived);
+            auto memory_checker = make_overlapping_memory_checker(this->derived_cast());
             if (memory_checker.check_overlap(e.derived_cast()))
             {
-                temporary_type tmp(e);
-                return this_derived.assign_temporary(std::move(tmp));
+                return this->derived_cast().assign_temporary(this->derived_cast().make_temporary(e, p));
             }
             else
             {
@@ -659,8 +662,7 @@ namespace xt
     {
         if constexpr (has_aliasing<P>)
         {
-            temporary_type tmp(e);
-            return this->derived_cast().assign_temporary(std::move(tmp));
+            return this->derived_cast().assign_temporary(this->derived_cast().make_temporary(e, p));
         }
         else
         {
@@ -671,6 +673,20 @@ namespace xt
     /**************************************
      * xcontainer_semantic implementation *
      **************************************/
+
+    /**
+     * Evaluates the xexpression \c e in a temporary that can be passed to
+     * \c assign_temporary.
+     * @param e the xexpression to evaluate.
+     * @param p the assign policy.
+     * @return the temporary holding the result of \c e.
+     */
+    template <class D>
+    template <class E, class P>
+    inline auto xcontainer_semantic<D>::make_temporary(const xexpression<E>& e, P) const -> temporary_type
+    {
+        return temporary_type(e);
+    }
 
     /**
      * Assigns the temporary \c tmp to \c *this.
@@ -719,8 +735,41 @@ namespace xt
      *********************************/
 
     /**
+     * Evaluates the xexpression \c e in a temporary that can be passed to
+     * \c assign_temporary. Since a view cannot be resized, the temporary always has
+     * the shape of the view. An exception is thrown if \c e cannot be broadcast to this
+     * shape, or if the shapes are different and the policy \c p disables broadcasting.
+     * @param e the xexpression to evaluate.
+     * @param p the assign policy.
+     * @return the temporary holding the result of \c e.
+     */
+    template <class D>
+    template <class E, class P>
+    inline auto xview_semantic<D>::make_temporary(const xexpression<E>& e, P) const -> temporary_type
+    {
+        const auto& de = e.derived_cast();
+        const auto& shape = this->derived_cast().shape();
+        if (same_shape(de.shape(), shape))
+        {
+            return temporary_type(e);
+        }
+
+        if constexpr (has_broadcasting<P>)
+        {
+            // broadcast is not enough to detect incompatible shapes: it expands the
+            // dimensions of the target shape that are equal to 1.
+            if (broadcastable(de.shape(), shape))
+            {
+                return temporary_type(broadcast(de, shape));
+            }
+        }
+        throw_broadcast_error(de.shape(), shape);
+    }
+
+    /**
      * Assigns the temporary \c tmp to \c *this.
-     * @param tmp the temporary to assign.
+     * @param tmp the temporary to assign. It must have the same shape as \c *this: its elements
+     * are copied without any broadcasting, and the shapes are not checked.
      * @return a reference to \c *this.
      */
     template <class D>
@@ -781,22 +830,7 @@ namespace xt
     template <class E>
     inline auto xview_semantic<D>::operator=(const xexpression<E>& rhs) -> derived_type&
     {
-        bool cond = (rhs.derived_cast().shape().size() == this->derived_cast().dimension())
-                    && std::equal(
-                        this->derived_cast().shape().begin(),
-                        this->derived_cast().shape().end(),
-                        rhs.derived_cast().shape().begin()
-                    );
-
-        if (!cond)
-        {
-            base_type::operator=(broadcast(rhs.derived_cast(), this->derived_cast().shape()));
-        }
-        else
-        {
-            base_type::operator=(rhs);
-        }
-        return this->derived_cast();
+        return base_type::operator=(rhs);
     }
 }
 

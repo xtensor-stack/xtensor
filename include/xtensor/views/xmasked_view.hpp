@@ -568,8 +568,7 @@ namespace xt
     template <class CTD, class CTM>
     inline auto xmasked_view<CTD, CTM>::operator=(const self_type& rhs) -> self_type&
     {
-        temporary_type tmp(rhs);
-        return this->assign_temporary(std::move(tmp));
+        return this->assign_temporary(this->make_temporary(rhs, default_assign));
     }
 
     template <class CTD, class CTM>

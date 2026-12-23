@@ -392,8 +392,17 @@ namespace xt
     template <class CT, class S, layout_type L, class FST>
     inline auto xstrided_view<CT, S, L, FST>::operator=(const self_type& rhs) -> self_type&
     {
-        temporary_type tmp(rhs);
-        return this->assign_temporary(std::move(tmp));
+        // The following code does not work: assign_temporary assumes that tmp has the same shape
+        // as the view, which is not the case when rhs has to be broadcast.
+        //
+        // temporary_type tmp(rhs);
+        // return this->assign_temporary(std::move(tmp));
+        //
+        // The following statement does not work either: it selects the copy assignment operator
+        // of the base class instead of the operator accepting an xexpression.
+        //
+        // return semantic_base::operator=(rhs);
+        return semantic_base::assign(rhs, default_assign);
     }
 
     /**

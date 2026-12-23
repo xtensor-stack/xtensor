@@ -390,7 +390,11 @@ namespace xt
     inline void xexpression_assigner<Tag>::assign_to_view(xexpression<E1>& e1, const xexpression<E2>& e2, P p)
     {
         assert_compatible_shape(e1, e2, p);
-        base_type::assign_data(e1, e2, detail::get_rhs_triviality(e2.derived_cast(), p), p);
+        // The triviality of the rhs only involves the shapes of its own operands. The assignment
+        // is trivial only if the rhs does not have to be broadcast to the shape of the view.
+        const bool trivial_broadcast = same_shape(e1.derived_cast().shape(), e2.derived_cast().shape())
+                                       && detail::get_rhs_triviality(e2.derived_cast(), p);
+        base_type::assign_data(e1, e2, trivial_broadcast, p);
     }
 
     template <class Tag>
