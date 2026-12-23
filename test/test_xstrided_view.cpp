@@ -955,4 +955,28 @@ namespace xt
         xt::xarray<int> exp3 = {{20, 25, 3}, {4, 5, 6}};
         EXPECT_EQ(x, exp3);
     }
+
+    // When both sides have the same type, the copy assignment operator is called
+    // instead of the extended one.
+    TEST(xstrided_view, copy_assign)
+    {
+        const xarray<int> a = {{1, 2, 3}, {4, 5, 6}, {7, 8, 9}};
+
+        xarray<int> b = a;
+        auto overlap = strided_view(b, {range(1, 3), all()});
+        overlap = strided_view(b, {range(0, 2), all()});
+        xarray<int> exp_overlap = {{1, 2, 3}, {1, 2, 3}, {4, 5, 6}};
+        EXPECT_EQ(b, exp_overlap);
+
+        b = a;
+        auto broadcasted = strided_view(b, {range(0, 2), all()});
+        broadcasted = strided_view(b, {range(2, 3), all()});
+        xarray<int> exp_broadcasted = {{7, 8, 9}, {7, 8, 9}, {7, 8, 9}};
+        EXPECT_EQ(b, exp_broadcasted);
+
+        b = a;
+        auto smaller = strided_view(b, {range(0, 1), all()});
+        XT_EXPECT_ANY_THROW(smaller = strided_view(b, {range(0, 2), all()}));
+        EXPECT_EQ(b, a);
+    }
 }

@@ -255,4 +255,18 @@ namespace xt
         EXPECT_EQ(data_new(0, 0), size_t(0));
         EXPECT_EQ(data_new(0, 1), size_t(11));
     }
+
+    TEST(xmasked_view, copy_assign_incompatible_shapes)
+    {
+        xarray<double> data = {{1., 2., 3.}};
+        xarray<bool> mask = {{true, false, true}};
+        xarray<double> data2 = {{4., 5., 6.}, {7., 8., 9.}};
+        xarray<bool> mask2 = {{true, true, true}, {true, true, true}};
+        const xarray<double> expected = data;
+
+        auto masked_data = masked_view(data, mask);
+        auto masked_data2 = masked_view(data2, mask2);
+        XT_EXPECT_ANY_THROW(masked_data = masked_data2);
+        EXPECT_EQ(data, expected);
+    }
 }

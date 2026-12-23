@@ -90,6 +90,7 @@ namespace xt
 #define VIEW_SEMANTIC_TEST_TYPES xarray_dynamic, xtensor_dynamic
 #define VIEW_SEMANTIC_STATIC_LAYOUT_TEST_TYPES \
     xarray_row_major, xarray_column_major, xtensor_row_major, xtensor_column_major
+#define VIEW_SEMANTIC_ALL_TEST_TYPES VIEW_SEMANTIC_TEST_TYPES, VIEW_SEMANTIC_STATIC_LAYOUT_TEST_TYPES
 
     TEST_SUITE("view_semantic")
     {
@@ -487,6 +488,174 @@ namespace xt
             }
         }
 
+        // When the assignment requires a temporary, this latter must have the shape
+        // of the view, whatever the policy is.
+        TEST_CASE_TEMPLATE("broadcast_equal_policy", TypeParam, VIEW_SEMANTIC_ALL_TEST_TYPES)
+        {
+            using container_1d = redim_container_t<TypeParam, 1>;
+            using container_2d = redim_container_t<TypeParam, 2>;
+            container_2d a = {{1, 2, 3}, {4, 5, 6}, {7, 8, 9}};
+
+            SUBCASE("overlap")
+            {
+                const container_2d res = {{4, 5, 6}, {4, 5, 6}, {4, 5, 6}};
+                noparallel(view(a, all(), all())) = view(a, 1, all());
+                EXPECT_EQ(res, a);
+            }
+
+            SUBCASE("overlap - xfunction")
+            {
+                const container_2d res = {{5, 6, 7}, {5, 6, 7}, {5, 6, 7}};
+                noparallel(view(a, all(), all())) = view(a, 1, all()) + 1;
+                EXPECT_EQ(res, a);
+            }
+
+            SUBCASE("overlap - same dimension")
+            {
+                const container_2d res = {{4, 5, 6}, {4, 5, 6}, {4, 5, 6}};
+                default_assign(view(a, all(), all())) = view(a, range(1, 2), all());
+                EXPECT_EQ(res, a);
+            }
+
+            SUBCASE("overlap - non contiguous view")
+            {
+                const container_2d res = {{1, 4, 5}, {4, 4, 5}, {7, 4, 5}};
+                noparallel(view(a, all(), range(1, 3))) = view(a, 1, range(0, 2));
+                EXPECT_EQ(res, a);
+            }
+
+            SUBCASE("no overlap")
+            {
+                const container_1d c = {10, 20, 30};
+                const container_2d res = {{10, 20, 30}, {10, 20, 30}, {10, 20, 30}};
+                noparallel(view(a, all(), all())) = c;
+                EXPECT_EQ(res, a);
+            }
+
+            SUBCASE("scalar")
+            {
+                const container_2d res = {{1, 2, 2}, {4, 2, 2}, {7, 2, 2}};
+                noparallel(view(a, all(), range(1, 3))) = 2;
+                EXPECT_EQ(res, a);
+            }
+
+            SUBCASE("default operator")
+            {
+                const container_1d c = {10, 20, 30};
+                const container_2d res = {{10, 20, 30}, {10, 20, 30}, {10, 20, 30}};
+                view(a, all(), all()) = c;
+                EXPECT_EQ(res, a);
+
+                const container_2d res2 = {{10, 21, 31}, {10, 21, 31}, {10, 21, 31}};
+                view(a, all(), range(1, 3)) = view(a, 1, range(1, 3)) + 1;
+                EXPECT_EQ(res2, a);
+            }
+
+            // The behavior must not depend on the static type used for calling assign
+            SUBCASE("assign from base class")
+            {
+                const container_2d res = {{4, 5, 6}, {4, 5, 6}, {4, 5, 6}};
+                auto v = view(a, all(), all());
+                xsemantic_base<decltype(v)>& base = v;
+                base.assign(view(a, 1, all()), default_assign);
+                EXPECT_EQ(res, a);
+            }
+
+            SUBCASE("incompatible shapes")
+            {
+                const container_2d res = a;
+                auto v = view(a, all(), all());
+                XT_EXPECT_ANY_THROW(noparallel(v) = view(a, 1, range(0, 2)));
+                XT_EXPECT_ANY_THROW(nobroadcast(v) = view(a, 1, all()));
+
+                // Dimensions equal to 1 must not be expanded
+                auto w = view(a, range(0, 1), all());
+                XT_EXPECT_ANY_THROW(w = view(a, range(0, 2), all()) + 1);
+                XT_EXPECT_ANY_THROW(noparallel(w) = view(a, range(0, 2), all()));
+                EXPECT_EQ(res, a);
+            }
+        }
+
+        TEST_CASE_TEMPLATE("broadcast_computed_assign", TypeParam, VIEW_SEMANTIC_ALL_TEST_TYPES)
+        {
+            using container_1d = redim_container_t<TypeParam, 1>;
+            using container_2d = redim_container_t<TypeParam, 2>;
+            using container_3d = redim_container_t<TypeParam, 3>;
+            container_2d a = {{1, 2, 3}, {4, 5, 6}, {7, 8, 9}};
+
+            SUBCASE("rhs broadcast to the view")
+            {
+                const container_1d b = {10, 20, 30};
+                const container_2d res = {{11, 22, 33}, {14, 25, 36}, {7, 8, 9}};
+                const container_2d res2 = {{21, 42, 63}, {24, 45, 66}, {7, 8, 9}};
+                auto v = view(a, range(0, 2), all());
+                v += b;
+                EXPECT_EQ(res, a);
+                noparallel(v) += b;
+                EXPECT_EQ(res2, a);
+            }
+
+            // A view cannot be resized, and nothing must be written outside of it.
+            SUBCASE("rhs with more elements than the view")
+            {
+                const container_2d res = a;
+                const container_2d b = {{1, 1, 1}, {2, 2, 2}};
+                auto v = view(a, range(0, 1), all());
+                XT_EXPECT_ANY_THROW(v += b);
+                XT_EXPECT_ANY_THROW(noparallel(v) += b);
+                XT_EXPECT_ANY_THROW(noalias(v) += b);
+                XT_EXPECT_ANY_THROW(nobroadcast(v) += b);
+                EXPECT_EQ(res, a);
+            }
+
+            SUBCASE("rhs with more dimensions than the view")
+            {
+                const container_2d res = a;
+                const container_2d b = {{1, 1, 1}, {2, 2, 2}};
+                auto row = view(a, 0, all());
+                XT_EXPECT_ANY_THROW(row += b);
+                XT_EXPECT_ANY_THROW(noalias(row) += b);
+
+                const container_3d c = {{{1, 1, 1}, {1, 1, 1}, {1, 1, 1}}, {{2, 2, 2}, {2, 2, 2}, {2, 2, 2}}};
+                auto v = view(a, all(), all());
+                XT_EXPECT_ANY_THROW(v += c);
+                XT_EXPECT_ANY_THROW(noalias(v) += c);
+                EXPECT_EQ(res, a);
+            }
+        }
+
+        // When both sides have the same type, the copy assignment operator is called
+        // instead of the extended one.
+        TEST_CASE_TEMPLATE("copy_assign", TypeParam, VIEW_SEMANTIC_ALL_TEST_TYPES)
+        {
+            using container_2d = redim_container_t<TypeParam, 2>;
+            container_2d a = {{1, 2, 3}, {4, 5, 6}, {7, 8, 9}};
+
+            SUBCASE("overlap")
+            {
+                const container_2d res = {{1, 2, 3}, {1, 2, 3}, {4, 5, 6}};
+                auto v = view(a, range(1, 3), all());
+                v = view(a, range(0, 2), all());
+                EXPECT_EQ(res, a);
+            }
+
+            SUBCASE("broadcast")
+            {
+                const container_2d res = {{7, 8, 9}, {7, 8, 9}, {7, 8, 9}};
+                auto v = view(a, range(0, 2), all());
+                v = view(a, range(2, 3), all());
+                EXPECT_EQ(res, a);
+            }
+
+            SUBCASE("incompatible shapes")
+            {
+                const container_2d res = a;
+                auto v = view(a, range(0, 1), all());
+                XT_EXPECT_ANY_THROW(v = view(a, range(0, 2), all()));
+                EXPECT_EQ(res, a);
+            }
+        }
+
         TEST_CASE_TEMPLATE("scalar_equal", TypeParam, VIEW_SEMANTIC_TEST_TYPES)
         {
             using container_2d = redim_container_t<TypeParam, 2>;
@@ -512,6 +681,7 @@ namespace xt
         }
     }
 
+#undef VIEW_SEMANTIC_ALL_TEST_TYPES
 #undef VIEW_SEMANTIC_STATIC_LAYOUT_TEST_TYPES
 #undef VIEW_SEMANTIC_TEST_TYPES
 }
