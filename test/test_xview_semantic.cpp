@@ -82,7 +82,14 @@ namespace xt
         using storage_type = C;
     };
 
+    using xarray_row_major = xarray<int, layout_type::row_major>;
+    using xarray_column_major = xarray<int, layout_type::column_major>;
+    using xtensor_row_major = xtensor<int, 3, layout_type::row_major>;
+    using xtensor_column_major = xtensor<int, 3, layout_type::column_major>;
+
 #define VIEW_SEMANTIC_TEST_TYPES xarray_dynamic, xtensor_dynamic
+#define VIEW_SEMANTIC_STATIC_LAYOUT_TEST_TYPES \
+    xarray_row_major, xarray_column_major, xtensor_row_major, xtensor_column_major
 
     TEST_SUITE("view_semantic")
     {
@@ -435,6 +442,51 @@ namespace xt
             EXPECT_EQ(res, b);
         }
 
+        // Views on containers with a static layout can be statically contiguous, in which
+        // case the linear assignment must not be selected if the rhs has to be broadcast.
+        TEST_CASE_TEMPLATE("broadcast_equal_contiguous", TypeParam, VIEW_SEMANTIC_STATIC_LAYOUT_TEST_TYPES)
+        {
+            using container_1d = redim_container_t<TypeParam, 1>;
+            using container_2d = redim_container_t<TypeParam, 2>;
+            const container_2d a = {{1, 2, 3}, {4, 5, 6}, {7, 8, 9}};
+            const container_1d c = {10, 20, 30};
+            const container_2d d = {{10, 20, 30}};
+
+            SUBCASE("all, all")
+            {
+                const container_2d res = {{10, 20, 30}, {10, 20, 30}, {10, 20, 30}};
+
+                container_2d b = a;
+                noalias(view(b, all(), all())) = c;
+                EXPECT_EQ(res, b);
+
+                b = a;
+                noalias(view(b, all(), all())) = c + 0;
+                EXPECT_EQ(res, b);
+
+                b = a;
+                noalias(view(b, all(), all())) = d;
+                EXPECT_EQ(res, b);
+            }
+
+            SUBCASE("range, all")
+            {
+                const container_2d res = {{10, 20, 30}, {10, 20, 30}, {7, 8, 9}};
+                container_2d b = a;
+                noalias(view(b, range(0, 2), all())) = c;
+                EXPECT_EQ(res, b);
+            }
+
+            SUBCASE("all, range")
+            {
+                const container_1d e = {20, 30};
+                const container_2d res = {{1, 20, 30}, {4, 20, 30}, {7, 20, 30}};
+                container_2d b = a;
+                noalias(view(b, all(), range(1, 3))) = e;
+                EXPECT_EQ(res, b);
+            }
+        }
+
         TEST_CASE_TEMPLATE("scalar_equal", TypeParam, VIEW_SEMANTIC_TEST_TYPES)
         {
             using container_2d = redim_container_t<TypeParam, 2>;
@@ -460,5 +512,6 @@ namespace xt
         }
     }
 
+#undef VIEW_SEMANTIC_STATIC_LAYOUT_TEST_TYPES
 #undef VIEW_SEMANTIC_TEST_TYPES
 }
