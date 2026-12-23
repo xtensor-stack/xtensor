@@ -172,23 +172,29 @@ is equivalent to
 
 .. code::
 
-    temporary_type tmp = a + b;
-    a.assign(tmp);
+    a.assign_temporary(a.make_temporary(a + b, default_assign));
 
-Temporaries can be avoided with the assign-based methods:
+The assign-based methods accept an additional parameter, the assign policy. Temporaries can be avoided by passing
+the ``noalias`` policy:
 
 .. code::
 
-    template <class E>
-    derived_type& plus_assign(const xexpression<E>&);
-    template <class E>
-    derived_type&> minus_assign(const xexpression<E>&);
-    template <class E>
-    derived_type& multiplies_assign(const xexpression<E>&);
-    template <class E>
-    derived_type& divides_assign(const xexpression<E>&);
-    template <class E>
-    derived_type& modulus_assign(const xexpression<E>&);
+    template <class E, class P>
+    derived_type& plus_assign(const xexpression<E>&, P);
+    template <class E, class P>
+    derived_type& minus_assign(const xexpression<E>&, P);
+    template <class E, class P>
+    derived_type& multiplies_assign(const xexpression<E>&, P);
+    template <class E, class P>
+    derived_type& divides_assign(const xexpression<E>&, P);
+    template <class E, class P>
+    derived_type& modulus_assign(const xexpression<E>&, P);
+    template <class E, class P>
+    derived_type& bit_and_assign(const xexpression<E>&, P);
+    template <class E, class P>
+    derived_type& bit_or_assign(const xexpression<E>&, P);
+    template <class E, class P>
+    derived_type& bit_xor_assign(const xexpression<E>&, P);
 
 ``xsemantic_base`` is a CRTP class whose parameter must be the most derived type in the hierarchy. It inherits
 from :cpp:type:`xt::xexpression` and forwards its template parameter to this latter one.
@@ -200,10 +206,10 @@ from :cpp:type:`xt::xexpression` and forwards its template parameter to this lat
     template <class E>
     derived_type& operator=(const xexpression<E>&);
 
-Like computed assignment operators, it evaluates the expression inside a temporary before calling the ``assign``
-method. Classes inheriting from ``xsemantic_base`` must redeclare this method either in their protected section
-(if they are not final classes) or in their public section. In both cases, they should forward the call to their
-base class.
+It calls the ``assign`` method with the default policy, which evaluates the expression inside a temporary only if the
+memory of the expression overlaps the memory of the assigned object. Classes inheriting from ``xsemantic_base`` must
+redeclare this method either in their protected section (if they are not final classes) or in their public section. In
+both cases, they should forward the call to their base class.
 
 Two refinements of this concept are provided, ``xcontainer_semantic`` and ``xview_semantic``. Refer to the
 :ref:`xtensor-assign-label` section for more details about semantic classes and how they're involved in expression
