@@ -178,7 +178,8 @@ To prevent this, *xtensor* assigns the expression to a temporary variable before
 In the case of :cpp:type:`xt::xarray`, this results in an extra dynamic memory allocation and copy.
 
 However, if the left-hand side is not involved in the expression being assigned, no temporary variable should be required.
-*xtensor* cannot detect such cases automatically and applies the "temporary variable rule" by default.
+*xtensor* detects such cases by checking whether the memory of the left-hand side overlaps the memory of the operands of the expression.
+This check is conservative, and computed assignments such as ``a += b`` always use a temporary variable.
 A mechanism is provided to forcibly prevent usage of a temporary variable:
 
 .. code::
@@ -189,6 +190,8 @@ A mechanism is provided to forcibly prevent usage of a temporary variable:
     xt::noalias(b) = a + c;
     // Even if b has to be resized, a+c will be assigned directly to it
     // No temporary variable will be involved
+
+``xt::noalias`` is one of the policies that can be used to customize an assignment, see :ref:`assign-policy`.
 
 Example of aliasing
 ~~~~~~~~~~~~~~~~~~~

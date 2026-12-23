@@ -63,6 +63,7 @@ for details.
    operator
    view
    indices
+   assign_policy
    builder
    missing
    histogram
