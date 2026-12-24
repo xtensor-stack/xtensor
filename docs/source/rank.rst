@@ -18,13 +18,13 @@ Consider the following example:
 
 .. code-block:: cpp
 
-    template <class E, std::enable_if_t<!xt::has_rank_t<E, 2>::value, int> = 0>
+    template <class E, std::enable_if_t<xt::get_rank<E>() != 2, int> = 0>
     inline E foo(E&& a)
     {
         ... // act on object of flexible rank, or fixed rank != 2
     }
 
-    template <class E, std::enable_if_t<xt::has_rank_t<E, 2>::value, int> = 0>
+    template <class E, std::enable_if_t<xt::get_rank<E>() == 2, int> = 0>
     inline E foo(E&& a)
     {
         ... // act on object of fixed rank == 2
@@ -37,7 +37,7 @@ Consider the following example:
         xt::xtensor<size_t, 2> c = {{9, 9}, {9, 9}};
 
         foo(a); // flexible rank -> first overload
-        foo(b); // fixed rank == 2 -> first overload
+        foo(b); // fixed rank == 1 -> first overload
         foo(c); // fixed rank == 2 -> second overload
 
         return 0;
@@ -52,15 +52,15 @@ Consider the following example:
     .. code-block:: cpp
 
         // flexible rank
-        template <class E, std::enable_if_t<!xt::has_fixed_rank_t<E>::value, int> = 0>
+        template <class E, std::enable_if_t<!xt::has_fixed_rank<E>(), int> = 0>
         inline E foo(E&& a);
 
         // fixed rank == 1
-        template <class E, std::enable_if_t<xt::has_rank_t<E, 1>::value, int> = 0>
+        template <class E, std::enable_if_t<xt::get_rank<E>() == 1, int> = 0>
         inline E foo(E&& a);
 
         // fixed rank == 2
-        template <class E, std::enable_if_t<xt::has_rank_t<E, 2>::value, int> = 0>
+        template <class E, std::enable_if_t<xt::get_rank<E>() == 2, int> = 0>
         inline E foo(E&& a);
 
     Note that fixed ranks other than 1 and 2 will raise a compiler error.
@@ -82,7 +82,7 @@ Rank as member
 --------------
 
 If you want to use the rank as a member of your own class you can use
-:cpp:type:`xt::get_rank\<E\> <xt::get_rank>`.
+:cpp:func:`xt::get_rank\<E\>() <xt::get_rank>`.
 Consider the following example:
 
 .. code-block:: cpp
@@ -90,7 +90,7 @@ Consider the following example:
     template <class T>
     struct Foo
     {
-        static const size_t rank = xt::get_rank<T>::value;
+        static const size_t rank = xt::get_rank<T>();
 
         static size_t value()
         {
@@ -113,4 +113,4 @@ Consider the following example:
 
 ``xt::get_rank`` 'returns' the rank of the *xtensor* object if its rank is fixed.
 In all other cases it 'returns' ``SIZE_MAX``.
-Indeed ``xt::get_rank<xt::array<double>>::value`` is equal to ``SIZE_MAX``, but equally so is ``xt::get_rank<double>::value``.
+Indeed ``xt::get_rank<xt::xarray<double>>()`` is equal to ``SIZE_MAX``, but equally so is ``xt::get_rank<double>()``.
