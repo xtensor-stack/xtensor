@@ -320,4 +320,28 @@ namespace xt
         std::string exp = "{ 1.234000e+08,  1.234000e+08}\n2.119";
         EXPECT_EQ(exp, out.str());
     }
+
+    TEST(xio, custom_braces)
+    {
+        xarray<int> a = {{1, 2, 3}, {4, 5, 6}};
+        auto empty_arr = xarray<int>::from_shape({0});
+
+        print_options::set_open_brace("[");
+        print_options::set_close_brace("]");
+
+        std::stringstream ss_custom;
+        ss_custom << a;
+        EXPECT_EQ(ss_custom.str(), "[[1, 2, 3],\n [4, 5, 6]]");
+
+        std::stringstream ss_empty;
+        ss_empty << empty_arr;
+        EXPECT_EQ(ss_empty.str(), "[]");
+
+        print_options::set_open_brace("{");
+        print_options::set_close_brace("}");
+
+        std::stringstream ss_default;
+        ss_default << a;
+        EXPECT_EQ(ss_default.str(), "{{1, 2, 3},\n {4, 5, 6}}");
+    }
 }
