@@ -298,6 +298,44 @@ namespace xt
         EXPECT_TENSOR_EQ(a, b);
     }
 
+    TEST(xbuilder, hanning)
+    {
+        auto odd = hanning(5);
+        EXPECT_EQ(odd.dimension(), size_t(1));
+        EXPECT_EQ(odd.shape()[0], size_t(5));
+        xarray<double> expected_odd = {0., 0.5, 1., 0.5, 0.};
+        EXPECT_TRUE(allclose(odd, expected_odd));
+        xarray<double> assigned = odd;
+        EXPECT_TRUE(allclose(assigned, expected_odd));
+
+        xarray<double> expected_even = {0., 0.75, 0.75, 0.};
+        EXPECT_TRUE(allclose(hanning(4), expected_even));
+        EXPECT_EQ(hanning(5)(2), 1.);
+
+        xarray<double> broadcasted = ones<double>({2, 5}) * hanning(5);
+        EXPECT_TRUE(allclose(broadcasted, broadcast(expected_odd, {2, 5})));
+    }
+
+    TEST(xbuilder, hanning_small_sizes)
+    {
+        EXPECT_EQ(hanning(-3).size(), size_t(0));
+        EXPECT_EQ(hanning(0).size(), size_t(0));
+        xarray<double> empty = hanning(0);
+        EXPECT_EQ(empty.dimension(), size_t(1));
+        EXPECT_EQ(empty.size(), size_t(0));
+        EXPECT_EQ(hanning(1)(0), 1.);
+        xarray<double> expected = {0., 0.};
+        EXPECT_TRUE(allclose(hanning(2), expected));
+    }
+
+    TEST(xbuilder, hanning_float)
+    {
+        auto window = hanning<float>(5);
+        static_assert(std::is_same_v<typename decltype(window)::value_type, float>);
+        xarray<float> expected = {0.f, 0.5f, 1.f, 0.5f, 0.f};
+        EXPECT_TRUE(allclose(window, expected));
+    }
+
     TEST(xbuilder, logspace)
     {
         auto ls = logspace<double>(2., 3., 4);
