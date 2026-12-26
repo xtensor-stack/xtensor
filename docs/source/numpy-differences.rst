@@ -44,6 +44,17 @@ array argument is a 0-D argument:
     //Outputs:
     // 1
 
+Rounding halfway cases
+----------------------
+
+When rounding to the nearest integer, ``xt::round`` rounds ties away from zero
+and ``numpy.round`` rounds ties to even. For example, given ``[-2.5, -1.5, 1.5, 2.5]``,
+``xt::round`` returns ``[-3., -2., 2., 3.]`` and ``numpy.round`` returns
+``[-2., -2., 2., 2.]``.
+
+``xt::nearbyint`` follows the current floating-point rounding mode. In
+round-to-nearest, ties-to-even mode it gives the NumPy result above.
+
 Meshgrid
 --------
 
