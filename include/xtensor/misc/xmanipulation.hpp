@@ -160,7 +160,8 @@ namespace xt
 
             using strides_type = get_strides_t<shape_type>;
             strides_type temp_strides;
-            resize_container(temp_strides, e.strides().size());
+            const auto& old_strides = get_strides<XTENSOR_DEFAULT_TRAVERSAL>(e);
+            resize_container(temp_strides, old_strides.size());
 
             using size_type = typename std::decay_t<E>::size_type;
             for (std::size_t i = 0; i < e.shape().size(); ++i)
@@ -171,7 +172,7 @@ namespace xt
                 }
                 size_type perm = static_cast<size_type>(permutation[i]);
                 temp_shape[i] = e.shape()[perm];
-                temp_strides[i] = e.strides()[perm];
+                temp_strides[i] = old_strides[perm];
             }
 
             layout_type new_layout = layout_type::dynamic;
@@ -189,7 +190,7 @@ namespace xt
                 std::forward<E>(e),
                 std::move(temp_shape),
                 std::move(temp_strides),
-                get_offset<XTENSOR_DEFAULT_LAYOUT>(e),
+                get_offset<XTENSOR_DEFAULT_TRAVERSAL>(e),
                 new_layout
             );
         }

@@ -80,6 +80,26 @@ namespace xt
         EXPECT_EQ(fun2(1, 2), tr2(2, 1));
     }
 
+    TEST(xmanipulation, transpose_expression_with_permutation)
+    {
+        xarray<int> a = xt::arange<int>(24);
+        a.reshape({2, 3, 4});
+        xarray<int> bias = {1, 2, 3, 4};
+
+        auto joined = concatenate(xtuple(a, a));
+        auto tr = transpose(joined, {2, 0, 1});
+        auto diff = transpose(a - bias, {2, 0, 1}, check_policy::full());
+        using shape_type = xarray<int>::shape_type;
+        EXPECT_EQ(tr.shape(), (shape_type{4, 4, 3}));
+        EXPECT_EQ(diff.shape(), (shape_type{4, 2, 3}));
+        EXPECT_EQ(tr(2, 3, 1), a(1, 1, 2));
+        EXPECT_EQ(diff(2, 1, 1), a(1, 1, 2) - bias(2));
+
+        a(1, 1, 2) = 42;
+        EXPECT_EQ(tr(2, 3, 1), 42);
+        EXPECT_EQ(diff(2, 1, 1), 39);
+    }
+
     TEST(xmanipulation, swapaxes)
     {
         const auto a = xarray<double>::from_shape({1, 2, 3, 4, 5});
