@@ -31,10 +31,7 @@ namespace xt
         xarray<double> test = {{1, 2, 3}, {4, 5, 6}};
         auto t_s = type_to_string<typename decltype(test)::value_type>();
         std::string expected = "double";
-#if defined(__clang__)
-        WARN_EQ(expected, t_s);
-#else
         EXPECT_EQ(expected, t_s);
-#endif
+        EXPECT_EQ("int", type_to_string<int>());
     }
 }
