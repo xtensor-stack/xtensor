@@ -11,6 +11,7 @@
 #define XTENSOR_INFO_HPP
 
 #include <string>
+#include <string_view>
 
 #include "../core/xlayout.hpp"
 
@@ -39,12 +40,18 @@ namespace xt
     template <class T>
     constexpr static_string type_name()
     {
-#ifdef __clang__
-        static_string p(__PRETTY_FUNCTION__);
-        return static_string(p.data + 39, p.size - 39 - 1);
-#elif defined(__GNUC__)
-        static_string p(__PRETTY_FUNCTION__);
-        return static_string(p.data + 54, p.size - 54 - 1);
+#if defined(__clang__) || defined(__GNUC__)
+        constexpr std::string_view signature = __PRETTY_FUNCTION__;
+        // GCC with -fno-pretty-templates prints type_name<T>() instead of [with T = ...].
+        constexpr bool pretty = signature.back() == ']';
+        constexpr std::string_view prefix = pretty ? "T = " : "type_name<";
+        constexpr auto pos = signature.find(prefix);
+        constexpr auto end = signature.rfind(pretty ? ']' : '>');
+        static_assert(pos != std::string_view::npos && end != std::string_view::npos);
+        constexpr auto start = pos + prefix.size();
+        constexpr auto name = signature.substr(start, end - start);
+        // GCC separates adjacent closing angle brackets with a space.
+        return static_string(name.data(), name.size() - (name.back() == ' ' ? 1 : 0));
 #elif defined(_MSC_VER)
         static const static_string p(__FUNCSIG__);
         return static_string(p.data + 47, p.size - 47 - 7);
