@@ -15,6 +15,7 @@
 
 #include "xtensor/containers/xarray.hpp"
 #include "xtensor/containers/xtensor.hpp"
+#include "xtensor/core/xmath.hpp"
 
 // For how many sizes should math functions be tested?
 #define MATH_RANGE 64, 64
@@ -394,4 +395,28 @@ namespace xt
     BENCHMARK_TEMPLATE(scalar_assign_ref, xtensor<double, 2>)->Range(MATH_RANGE);
     BENCHMARK_TEMPLATE(boolean_func, xtensor<double, 2>)->Range(MATH_RANGE);
     BENCHMARK_TEMPLATE(boolean_func_ref, xtensor<double, 2>)->Range(MATH_RANGE);
+}
+
+namespace xt
+{
+    template <class T>
+    void clip_xtensor(benchmark::State& state)
+    {
+        auto a = xtensor<T, 2>::from_shape({256, 256});
+        for (std::size_t i = 0; i < a.size(); ++i)
+        {
+            a.data()[i] = static_cast<T>((i * 7919) % 101);
+        }
+        xtensor<T, 2> res = a;
+        for (auto _ : state)
+        {
+            noalias(res) = clip(a, T(20), T(80));
+            benchmark::DoNotOptimize(res.data());
+            benchmark::ClobberMemory();
+        }
+    }
+
+    BENCHMARK_TEMPLATE(clip_xtensor, float);
+    BENCHMARK_TEMPLATE(clip_xtensor, double);
+    BENCHMARK_TEMPLATE(clip_xtensor, int);
 }
