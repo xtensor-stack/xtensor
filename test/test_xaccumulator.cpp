@@ -20,6 +20,65 @@
 
 namespace xt
 {
+    // Every axis and the flattened form against a direct running total, for both layouts
+    // and unit extents. The flattened form of a ranked xtensor used to have no storage.
+    template <class A>
+    void check_cumsum(const A& a)
+    {
+        const auto flat = xt::cumsum(a);
+        EXPECT_EQ(flat.dimension(), std::size_t(1));
+        EXPECT_EQ(flat.size(), a.size());
+        double total = 0.;
+        std::size_t n = 0;
+        for (auto it = a.template begin<XTENSOR_DEFAULT_TRAVERSAL>(); n < flat.size(); ++it, ++n)
+        {
+            total += *it;
+            EXPECT_EQ(flat(n), total);
+        }
+
+        for (std::size_t axis = 0; axis < 3; ++axis)
+        {
+            const auto res = xt::cumsum(a, static_cast<std::ptrdiff_t>(axis));
+            EXPECT_EQ(res.shape(), a.shape());
+            for (std::size_t i = 0; i < a.shape(0); ++i)
+            {
+                for (std::size_t j = 0; j < a.shape(1); ++j)
+                {
+                    for (std::size_t k = 0; k < a.shape(2); ++k)
+                    {
+                        std::array<std::size_t, 3> idx = {i, j, k};
+                        const std::size_t end = idx[axis];
+                        double expected = 0.;
+                        for (idx[axis] = 0; idx[axis] <= end; ++idx[axis])
+                        {
+                            expected += a(idx[0], idx[1], idx[2]);
+                        }
+                        EXPECT_EQ(res(i, j, k), expected);
+                    }
+                }
+            }
+        }
+    }
+
+    TEST(xaccumulator, running_totals)
+    {
+        const std::vector<std::array<std::size_t, 3>> shapes =
+            {{2, 3, 4}, {3, 4, 1}, {1, 3, 4}, {3, 1, 4}, {2, 0, 3}};
+        for (const auto& shape : shapes)
+        {
+            auto r = xt::xtensor<double, 3>::from_shape(shape);
+            for (std::size_t i = 0; i < r.size(); ++i)
+            {
+                r.data()[i] = static_cast<double>(i * 7 % 11);
+            }
+            const xt::xtensor<double, 3, layout_type::column_major> c = r;
+            const xt::xarray<double> x = r;
+            check_cumsum(r);
+            check_cumsum(c);
+            check_cumsum(x);
+        }
+    }
+
     TEST(xaccumulator, flattened_ranked_xtensor)
     {
         const xt::xtensor<double, 2> a = {{1., 2.}, {3., 4.}};
