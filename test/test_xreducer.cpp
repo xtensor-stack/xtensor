@@ -1041,6 +1041,111 @@ namespace xt
         EXPECT_EQ(res1, a);
     }
 
+    template <layout_type L>
+    xarray<double, L> make_offset_input(std::size_t n1)
+    {
+        auto a = xarray<double, L>::from_shape({std::size_t(2), n1, std::size_t(4), std::size_t(5)});
+        for (std::size_t i = 0; i < 2; ++i)
+        {
+            for (std::size_t j = 0; j < n1; ++j)
+            {
+                for (std::size_t k = 0; k < 4; ++k)
+                {
+                    for (std::size_t l = 0; l < 5; ++l)
+                    {
+                        a(i, j, k, l) = static_cast<double>(1000 * i + 100 * j + 10 * k + l);
+                    }
+                }
+            }
+        }
+        return a;
+    }
+
+    template <layout_type L>
+    void check_immediate_offset_carries()
+    {
+        constexpr auto immediate = xt::evaluation_strategy::immediate;
+        const auto a = make_offset_input<L>(3);
+
+        const auto res02 = xt::sum(a, {0, 2}, immediate);
+        const auto keep02 = xt::sum(a, {0, 2}, xt::keep_dims | xt::initial(7.0) | immediate);
+        EXPECT_EQ(res02.shape(), (xt::dynamic_shape<std::size_t>{3, 5}));
+        EXPECT_EQ(keep02.shape(), (xt::dynamic_shape<std::size_t>{1, 3, 1, 5}));
+        for (std::size_t j = 0; j < 3; ++j)
+        {
+            for (std::size_t l = 0; l < 5; ++l)
+            {
+                const auto expected = static_cast<double>(4120 + 800 * j + 8 * l);
+                EXPECT_EQ(res02(j, l), expected);
+                EXPECT_EQ(keep02(0, j, 0, l), expected + 7);
+            }
+        }
+
+        for (std::size_t n1 : {std::size_t(3), std::size_t(1)})
+        {
+            const auto b = make_offset_input<L>(n1);
+            const auto res2 = xt::sum(b, {2}, immediate);
+            EXPECT_EQ(res2.shape(), (xt::dynamic_shape<std::size_t>{2, n1, 5}));
+            for (std::size_t i = 0; i < 2; ++i)
+            {
+                for (std::size_t j = 0; j < n1; ++j)
+                {
+                    for (std::size_t l = 0; l < 5; ++l)
+                    {
+                        EXPECT_EQ(res2(i, j, l), static_cast<double>(4000 * i + 400 * j + 60 + 4 * l));
+                    }
+                }
+            }
+        }
+
+        EXPECT_EQ(xt::sum(a, {0, 1, 2, 3}, immediate)(), 74040.);
+        EXPECT_EQ(xt::sum(a, std::vector<std::size_t>{}, immediate), a);
+
+        const auto empty = xarray<double, L>::from_shape({2, 0, 3});
+        const auto empty1 = xt::sum(empty, {1}, xt::initial(7.0) | immediate);
+        EXPECT_EQ(empty1.shape(), (xt::dynamic_shape<std::size_t>{2, 3}));
+        EXPECT_TRUE(xt::all(xt::equal(empty1, 7.)));
+        const auto empty0 = xt::sum(empty, {0}, xt::initial(7.0) | immediate);
+        EXPECT_EQ(empty0.shape(), (xt::dynamic_shape<std::size_t>{0, 3}));
+        EXPECT_EQ(empty0.size(), std::size_t(0));
+    }
+
+    TEST(xreducer, immediate_offset_carries)
+    {
+        check_immediate_offset_carries<layout_type::row_major>();
+        check_immediate_offset_carries<layout_type::column_major>();
+    }
+
+    // Lazy reductions walk container steppers through a local copy, and index-holding
+    // generator steppers in place: both must give the same, position-preserving result.
+    template <layout_type L>
+    void check_lazy_inner_axis()
+    {
+        const auto a = make_offset_input<L>(3);
+        const xarray<double, L> gen_values = xt::arange<double>(120).reshape({2, 3, 4, 5});
+        const auto gen = xt::arange<double>(120).reshape({2, 3, 4, 5});
+        const std::vector<std::vector<std::size_t>> all_axes = {{0}, {3}, {0, 2}, {1, 3}, {0, 1, 2, 3}};
+        for (const auto& axes : all_axes)
+        {
+            EXPECT_EQ(xt::eval(xt::sum(a, axes)), xt::sum(a, axes, xt::evaluation_strategy::immediate));
+            EXPECT_EQ(
+                xt::eval(xt::sum(a, axes, xt::keep_dims | xt::initial(7.0))),
+                xt::sum(a, axes, xt::keep_dims | xt::initial(7.0) | xt::evaluation_strategy::immediate)
+            );
+            EXPECT_EQ(xt::eval(xt::sum(gen, axes)), xt::sum(gen_values, axes, xt::evaluation_strategy::immediate));
+            EXPECT_EQ(
+                xt::eval(xt::sum(gen, axes, xt::keep_dims)),
+                xt::sum(gen_values, axes, xt::keep_dims | xt::evaluation_strategy::immediate)
+            );
+        }
+    }
+
+    TEST(xreducer, lazy_inner_axis)
+    {
+        check_lazy_inner_axis<layout_type::row_major>();
+        check_lazy_inner_axis<layout_type::column_major>();
+    }
+
     TEST(xreducer, zero_shape)
     {
         xt::xarray<int> x = xt::zeros<int>({0, 1});
