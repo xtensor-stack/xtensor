@@ -129,16 +129,17 @@ namespace xt
         template <class T>
         struct fixed_compute_size;
 
+        // Return type of a flattening accumulation, which always has a single dimension.
         template <class T, class R>
         struct xaccumulator_linear_return_type
         {
-            using type = xtensor<R, 1>;
+            using type = xarray<R>;
         };
 
         template <class T, layout_type L, class R>
         struct xaccumulator_linear_return_type<xarray<T, L>, R>
         {
-            using type = xtensor<R, 1, L>;
+            using type = xarray<R, L>;
         };
 
         template <class T, std::size_t N, layout_type L, class R>
@@ -281,14 +282,29 @@ namespace xt
                 pos = 0;
                 for (std::size_t i = 0; i < outer_loop_size; ++i)
                 {
-                    for (std::size_t j = 0; j < inner_loop_size; ++j)
+                    if (inner_stride == 1)
                     {
-                        res.storage()[pos + inner_stride] = xt::get<0>(f)(
-                            res.storage()[pos],
-                            res.storage()[pos + inner_stride]
-                        );
+                        // Each element feeds the next one: carry it in a local instead of
+                        // reading back the value just stored.
+                        typename result_type::value_type previous = res.storage()[pos];
+                        for (std::size_t j = 0; j < inner_loop_size; ++j)
+                        {
+                            previous = xt::get<0>(f)(previous, res.storage()[pos + 1]);
+                            res.storage()[pos + 1] = previous;
+                            pos += outer_stride;
+                        }
+                    }
+                    else
+                    {
+                        for (std::size_t j = 0; j < inner_loop_size; ++j)
+                        {
+                            res.storage()[pos + inner_stride] = xt::get<0>(f)(
+                                res.storage()[pos],
+                                res.storage()[pos + inner_stride]
+                            );
 
-                        pos += outer_stride;
+                            pos += outer_stride;
+                        }
                     }
                     pos += inner_stride;
                 }
@@ -309,7 +325,7 @@ namespace xt
             // using return_type = std::conditional_t<std::is_same<init_type, void>::value, typename
             // std::decay_t<E>::value_type, init_type>;
 
-            using result_type = xaccumulator_return_type_t<std::decay_t<E>, return_type>;
+            using result_type = xaccumulator_linear_return_type_t<std::decay_t<E>, return_type>;
 
             std::size_t sz = e.size();
             auto result = result_type::from_shape({sz});
@@ -317,13 +333,15 @@ namespace xt
             if (sz != std::size_t(0))
             {
                 auto it = e.template begin<XTENSOR_DEFAULT_TRAVERSAL>();
-                result.storage()[0] = xt::get<1>(f)(*it);
+                const auto last = e.template end<XTENSOR_DEFAULT_TRAVERSAL>();
+                typename result_type::value_type previous = xt::get<1>(f)(*it);
+                result.storage()[0] = previous;
                 ++it;
 
-                for (std::size_t idx = 0; it != e.template end<XTENSOR_DEFAULT_TRAVERSAL>(); ++it)
+                for (std::size_t idx = 1; it != last; ++it, ++idx)
                 {
-                    result.storage()[idx + 1] = xt::get<0>(f)(result.storage()[idx], *it);
-                    ++idx;
+                    previous = xt::get<0>(f)(previous, *it);
+                    result.storage()[idx] = previous;
                 }
             }
             return result;
