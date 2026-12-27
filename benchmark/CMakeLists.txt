@@ -118,6 +118,7 @@ set(XTENSOR_BENCHMARK
     benchmark_creation.cpp
     benchmark_increment_stepper.cpp
     benchmark_lambda_expressions.cpp
+    benchmark_predicate.cpp
     benchmark_math.cpp
     benchmark_random.cpp
     benchmark_reducer.cpp
