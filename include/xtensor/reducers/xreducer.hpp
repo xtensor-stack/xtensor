@@ -448,26 +448,28 @@ namespace xt
         }
 
         xindex temp_idx(iter_shape.size());
-        auto next_idx = [&iter_shape, &iter_strides, &temp_idx]()
+        std::ptrdiff_t current_offset = 0;
+        // Returns (done, output offset of the new index); the offset is updated incrementally.
+        auto next_idx = [&iter_shape, &iter_strides, &temp_idx, &current_offset]()
         {
             std::size_t i = iter_shape.size();
             for (; i > 0; --i)
             {
                 if (std::ptrdiff_t(temp_idx[i - 1]) >= std::ptrdiff_t(iter_shape[i - 1]) - 1)
                 {
+                    current_offset -= static_cast<std::ptrdiff_t>(temp_idx[i - 1])
+                                      * static_cast<std::ptrdiff_t>(iter_strides[i - 1]);
                     temp_idx[i - 1] = 0;
                 }
                 else
                 {
                     temp_idx[i - 1]++;
+                    current_offset += static_cast<std::ptrdiff_t>(iter_strides[i - 1]);
                     break;
                 }
             }
 
-            return std::make_pair(
-                i == 0,
-                std::inner_product(temp_idx.begin(), temp_idx.end(), iter_strides.begin(), std::ptrdiff_t(0))
-            );
+            return std::make_pair(i == 0, current_offset);
         };
 
         auto begin = e.data();
