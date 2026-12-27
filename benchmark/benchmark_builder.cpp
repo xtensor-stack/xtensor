@@ -10,6 +10,7 @@
 
 #include "xtensor/containers/xarray.hpp"
 #include "xtensor/containers/xtensor.hpp"
+#include "xtensor/generators/xbuilder.hpp"
 
 namespace xt
 {
@@ -196,6 +197,39 @@ namespace xt
         }
     }
 
+    inline void concatenate_xtensor(benchmark::State& state)
+    {
+        const xtensor<double, 2> a = xt::ones<double>({256, 256});
+        for (auto _ : state)
+        {
+            xtensor<double, 2> res = xt::concatenate(xt::xtuple(a, a), static_cast<std::size_t>(state.range(0)));
+            benchmark::DoNotOptimize(res.data());
+        }
+    }
+
+    inline void stack_xtensor(benchmark::State& state)
+    {
+        const xtensor<double, 2> a = xt::ones<double>({256, 256});
+        for (auto _ : state)
+        {
+            xtensor<double, 3> res = xt::stack(xt::xtuple(a, a), 0);
+            benchmark::DoNotOptimize(res.data());
+        }
+    }
+
+    inline void concatenate_xtensor_3d(benchmark::State& state)
+    {
+        const xtensor<double, 3> a = xt::ones<double>({16, 64, 64});
+        for (auto _ : state)
+        {
+            xtensor<double, 3> res = xt::concatenate(xt::xtuple(a, a), static_cast<std::size_t>(state.range(0)));
+            benchmark::DoNotOptimize(res.data());
+        }
+    }
+
+    BENCHMARK(concatenate_xtensor)->Arg(0)->Arg(1);
+    BENCHMARK(concatenate_xtensor_3d)->Arg(0)->Arg(2);
+    BENCHMARK(stack_xtensor);
     BENCHMARK_TEMPLATE(builder_xarange, xarray<double>);
     BENCHMARK_TEMPLATE(builder_xarange, xtensor<double, 1>);
     BENCHMARK_TEMPLATE(builder_xarange_manual, xarray<double>);

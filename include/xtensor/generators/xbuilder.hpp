@@ -514,15 +514,9 @@ namespace xt
                 {
                     std::size_t offset = 0;
                     const std::size_t end = arr.dimension();
-                    for (std::size_t i = 0; i < end; i++)
+                    std::size_t stride = 1;
+                    for (std::size_t i = end; i-- != 0;)
                     {
-                        const auto& shape = arr.shape();
-                        const std::size_t stride = std::accumulate(
-                            shape.begin() + i + 1,
-                            shape.end(),
-                            size_t(1),
-                            std::multiplies<std::size_t>()
-                        );
                         if (i == axis)
                         {
                             offset += axis_dim * stride;
@@ -532,6 +526,7 @@ namespace xt
                             const auto len = (*(first + i + dim_offset));
                             offset += len * stride;
                         }
+                        stride *= arr.shape()[i];
                     }
                     const auto element = arr.begin() + offset;
                     return *element;
@@ -565,22 +560,13 @@ namespace xt
                 {
                     std::size_t offset = 0;
                     const std::size_t end = arr.dimension();
-                    std::size_t after_axis = 0;
-                    for (std::size_t i = 0; i < end; i++)
+                    std::size_t stride = 1;
+                    for (std::size_t i = end; i-- != 0;)
                     {
-                        if (i == axis)
-                        {
-                            after_axis = 1;
-                        }
-                        const auto& shape = arr.shape();
-                        const std::size_t stride = std::accumulate(
-                            shape.begin() + static_cast<std::ptrdiff_t>(i) + 1,
-                            shape.end(),
-                            std::size_t(1),
-                            std::multiplies<std::size_t>()
-                        );
+                        const std::size_t after_axis = i >= axis ? 1 : 0;
                         const auto len = (*(first + static_cast<std::ptrdiff_t>(i + after_axis)));
                         offset += len * stride;
+                        stride *= arr.shape()[i];
                     }
                     const auto element = arr.begin() + static_cast<std::ptrdiff_t>(offset);
                     return *element;
