@@ -37,6 +37,31 @@ namespace xt
             }
         }
 
+        template <layout_type L>
+        void accumulator_cumsum_axis(benchmark::State& state)
+        {
+            const xtensor<double, 2, L> a = data();
+            const auto axis = static_cast<std::ptrdiff_t>(state.range(0));
+            for (auto _ : state)
+            {
+                auto res = xt::cumsum(a, axis);
+                benchmark::DoNotOptimize(res.data());
+            }
+        }
+
+        void accumulator_cumprod_axis(benchmark::State& state)
+        {
+            const auto a = data();
+            for (auto _ : state)
+            {
+                auto res = xt::cumprod(a, 1);
+                benchmark::DoNotOptimize(res.data());
+            }
+        }
+
         BENCHMARK(accumulator_cumsum_flat);
+        BENCHMARK_TEMPLATE(accumulator_cumsum_axis, layout_type::row_major)->Arg(0)->Arg(1);
+        BENCHMARK_TEMPLATE(accumulator_cumsum_axis, layout_type::column_major)->Arg(0)->Arg(1);
+        BENCHMARK(accumulator_cumprod_axis);
     }
 }
