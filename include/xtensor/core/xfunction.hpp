@@ -1026,7 +1026,7 @@ namespace xt
     }
 
     template <class F, class... CT>
-    inline void xfunction_stepper<F, CT...>::step(size_type dim)
+    XTENSOR_FORCE_INLINE void xfunction_stepper<F, CT...>::step(size_type dim)
     {
         auto f = [dim](auto& st)
         {
@@ -1066,7 +1066,7 @@ namespace xt
     }
 
     template <class F, class... CT>
-    inline void xfunction_stepper<F, CT...>::reset(size_type dim)
+    XTENSOR_FORCE_INLINE void xfunction_stepper<F, CT...>::reset(size_type dim)
     {
         auto f = [dim](auto& st)
         {

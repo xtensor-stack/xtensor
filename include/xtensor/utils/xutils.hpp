@@ -29,6 +29,13 @@
 
 #include "../core/xtensor_config.hpp"
 
+// For the per-element call chains that must not be left out of line in assignment loops.
+#if defined(__GNUC__)
+#define XTENSOR_FORCE_INLINE [[gnu::always_inline]] inline
+#else
+#define XTENSOR_FORCE_INLINE inline
+#endif
+
 namespace xt
 {
     /****************
@@ -147,7 +154,7 @@ namespace xt
     namespace detail
     {
         template <class F, size_t... I, class... Ts>
-        void for_each(F&& f, std::tuple<Ts...>& t, std::index_sequence<I...>) noexcept(
+        XTENSOR_FORCE_INLINE void for_each(F&& f, std::tuple<Ts...>& t, std::index_sequence<I...>) noexcept(
             (noexcept(f(std::get<I>(t))) && ...)
         )
         {

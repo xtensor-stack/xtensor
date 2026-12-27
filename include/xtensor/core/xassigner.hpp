@@ -728,10 +728,32 @@ namespace xt
         constexpr bool needs_cast = has_assign_conversion<argument_type, result_type>::value;
 
         tmp_size_type s = m_e1.size();
-        for (tmp_size_type i = 0; i < s; ++i)
+        const auto& shape = m_e1.shape();
+        // The innermost dimension runs as a plain loop; the index is only advanced once per row.
+        // The loop has a single dereference site, as large expressions stop being inlined with two.
+        size_type inner_dim = shape.size() == 0 || L == layout_type::column_major ? 0 : shape.size() - 1;
+        // Unit extents are never stepped along: skip them, or each row would hold a single element.
+        for (size_type d = 1; d < shape.size() && shape[inner_dim] == 1; ++d)
         {
-            *m_lhs = conditional_cast<needs_cast, result_type>(*m_rhs);
-            stepper_tools<L>::increment_stepper(*this, m_index, m_e1.shape());
+            inner_dim = L == layout_type::column_major ? inner_dim + 1 : inner_dim - 1;
+        }
+        const tmp_size_type inner = shape.size() == 0 ? 1 : static_cast<tmp_size_type>(shape[inner_dim]);
+        for (tmp_size_type i = 0; i < s; i += inner)
+        {
+            for (tmp_size_type k = 1;; ++k)
+            {
+                *m_lhs = conditional_cast<needs_cast, result_type>(*m_rhs);
+                if (k == inner)
+                {
+                    break;
+                }
+                step(inner_dim);
+            }
+            if (shape.size() != 0)
+            {
+                m_index[inner_dim] = inner - 1;
+            }
+            stepper_tools<L>::increment_stepper(*this, m_index, shape);
         }
     }
 
