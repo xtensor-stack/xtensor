@@ -3099,21 +3099,21 @@ namespace xt
             {
                 break;
             }
-            f[i] = static_cast<value_type>(left);
+            f[i] = x[i] == xp[0] ? fp[0] : static_cast<value_type>(left);
         }
 
         // counter in "x": from right
         // (index counts one right, to terminate the reverse loop, without risking being negative)
         size_type imax = x.size();
 
-        // fill f[i] for x[-1] >= xp[-1]
+        // fill f[i] for x[i] >= xp[-1]
         for (; imax > 0; --imax)
         {
             if (x[imax - 1] < xp[xp.size() - 1])
             {
                 break;
             }
-            f[imax - 1] = static_cast<value_type>(right);
+            f[imax - 1] = x[imax - 1] == xp[xp.size() - 1] ? fp[fp.size() - 1] : static_cast<value_type>(right);
         }
 
         // catch edge case: all entries are "right"
