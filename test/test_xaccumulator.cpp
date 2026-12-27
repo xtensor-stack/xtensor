@@ -20,6 +20,14 @@
 
 namespace xt
 {
+    TEST(xaccumulator, flattened_ranked_xtensor)
+    {
+        const xt::xtensor<double, 2> a = {{1., 2.}, {3., 4.}};
+        const auto res = xt::cumsum(a);
+        EXPECT_EQ(res.dimension(), std::size_t(1));
+        EXPECT_EQ(res, (xt::xtensor<double, 1>{1., 3., 6., 10.}));
+    }
+
     TEST(xaccumulator, one_d)
     {
         xt::xarray<short> a = {short(1), short(2), short(3), short(4)};

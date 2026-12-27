@@ -129,16 +129,17 @@ namespace xt
         template <class T>
         struct fixed_compute_size;
 
+        // Return type of a flattening accumulation, which always has a single dimension.
         template <class T, class R>
         struct xaccumulator_linear_return_type
         {
-            using type = xtensor<R, 1>;
+            using type = xarray<R>;
         };
 
         template <class T, layout_type L, class R>
         struct xaccumulator_linear_return_type<xarray<T, L>, R>
         {
-            using type = xtensor<R, 1, L>;
+            using type = xarray<R, L>;
         };
 
         template <class T, std::size_t N, layout_type L, class R>
@@ -309,7 +310,7 @@ namespace xt
             // using return_type = std::conditional_t<std::is_same<init_type, void>::value, typename
             // std::decay_t<E>::value_type, init_type>;
 
-            using result_type = xaccumulator_return_type_t<std::decay_t<E>, return_type>;
+            using result_type = xaccumulator_linear_return_type_t<std::decay_t<E>, return_type>;
 
             std::size_t sz = e.size();
             auto result = result_type::from_shape({sz});

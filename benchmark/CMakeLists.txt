@@ -112,6 +112,7 @@ include_directories(${XTENSOR_INCLUDE_DIR})
 include_directories(${GBENCHMARK_INCLUDE_DIRS})
 
 set(XTENSOR_BENCHMARK
+    benchmark_accumulator.cpp
     benchmark_assign.cpp
     benchmark_builder.cpp
     benchmark_container.cpp
