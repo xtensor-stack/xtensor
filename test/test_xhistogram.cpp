@@ -73,6 +73,28 @@ namespace xt
         }
     }
 
+    TEST(xhistogram, histogram_density)
+    {
+        xt::xtensor<double, 1> data = {-2., 0., 0.5, 1., 3., 4.};
+        xt::xtensor<double, 1> weights = {10., 1., 2., 3., 6., 20.};
+        xt::xtensor<double, 1> edges = {0., 1., 3.};
+
+        // The bins have weights 3 and 9, and widths 1 and 2.
+        auto weighted = xt::histogram(data, edges, weights, true);
+        EXPECT_EQ(weighted(0), 0.25);
+        EXPECT_EQ(weighted(1), 0.375);
+
+        // Only four samples fall in the requested range, including the right endpoint.
+        auto uniform = xt::histogram(data, std::size_t(3), 0., 3., true);
+        EXPECT_EQ(uniform(0), 0.5);
+        EXPECT_EQ(uniform(1), 0.25);
+        EXPECT_EQ(uniform(2), 0.25);
+
+        auto empty = xt::histogram(data, std::size_t(2), 5., 7., true);
+        EXPECT_EQ(empty(0), 0.);
+        EXPECT_EQ(empty(1), 0.);
+    }
+
     TEST(xhistogram, bincount)
     {
         xtensor<int, 1> data = {1, 2, 3, 1, 1, 1, 1, 2, 3, 2, 3, 3, 3, 3};

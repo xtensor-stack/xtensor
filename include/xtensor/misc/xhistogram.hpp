@@ -121,10 +121,15 @@ namespace xt
 
             if (density)
             {
-                R n = static_cast<R>(data.size());
+                const auto total = xt::sum(prob)();
+                if (total == R(0))
+                {
+                    return prob;
+                }
                 for (size_type i = 0; i < bin_edges.size() - 1; ++i)
                 {
-                    prob[i] /= (static_cast<R>(bin_edges[i + 1] - bin_edges[i]) * n);
+                    prob[i] /= total;
+                    prob[i] /= static_cast<R>(bin_edges[i + 1] - bin_edges[i]);
                 }
             }
 
