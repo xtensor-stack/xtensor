@@ -1752,20 +1752,30 @@ namespace xt
             bool operator()(const A1& a, const A2& b) const
             {
                 using internal_type = xtl::promote_type_t<A1, A2, double>;
-                if (math::isnan(a) && math::isnan(b))
+                const auto x = internal_type(a);
+                const auto y = internal_type(b);
+                const auto d = math::abs(x - y);
+                // No early return nor short circuit for arithmetic types, so that loops over this can
+                // be vectorized.
+                // Named operands: clang warns about calls joined by a bitwise operator.
+                const bool a_nan = math::isnan(a);
+                const bool b_nan = math::isnan(b);
+                const bool a_inf = math::isinf(a);
+                const bool b_inf = math::isinf(b);
+                const bool both_nan = a_nan & b_nan;
+                const bool both_inf = a_inf & b_inf;
+                const bool within = (d <= m_atol)
+                                    | (d <= m_rtol * double((std::max)(math::abs(x), math::abs(y))));
+                if constexpr (!(std::is_arithmetic_v<A1> && std::is_arithmetic_v<A2>) )
                 {
-                    return m_equal_nan;
+                    // A complex number can be both NaN and infinite, NaN then takes precedence.
+                    if (both_nan)
+                    {
+                        return m_equal_nan;
+                    }
                 }
-                if (math::isinf(a) && math::isinf(b))
-                {
-                    // check for both infinity signs equal
-                    return a == b;
-                }
-                auto d = math::abs(internal_type(a) - internal_type(b));
-                return d <= m_atol
-                       || d <= m_rtol
-                                   * double((std::max)(math::abs(internal_type(a)), math::abs(internal_type(b)))
-                                   );
+                // Infinities are only close when they have the same sign.
+                return (both_inf & (a == b)) | ((!both_inf) & ((both_nan & m_equal_nan) | within));
             }
 
         private:
@@ -1818,6 +1828,25 @@ namespace xt
     template <class E1, class E2>
     inline auto allclose(E1&& e1, E2&& e2, double rtol = 1e-05, double atol = 1e-08) noexcept
     {
+        // Loop over the operands directly when possible, without the cost of building an xfunction.
+        if constexpr (requires {
+                          requires is_xexpression<std::decay_t<E1>>::value;
+                          requires is_xexpression<std::decay_t<E2>>::value;
+                          requires std::is_arithmetic_v<typename std::decay_t<E1>::value_type>;
+                          requires std::is_arithmetic_v<typename std::decay_t<E2>::value_type>;
+                      })
+        {
+            if (std::ranges::equal(e1.shape(), e2.shape()) && detail::has_common_linear_access(e1, e2))
+            {
+                const detail::isclose close(rtol, atol, false);
+                // A result decided by the first element costs no block.
+                if (e1.size() != 0 && !close(*e1.cbegin(), *e2.cbegin()))
+                {
+                    return false;
+                }
+                return detail::blockwise_all_of(close, e1.size(), linear_begin(e1), linear_begin(e2));
+            }
+        }
         return xt::all(isclose(std::forward<E1>(e1), std::forward<E2>(e2), rtol, atol));
     }
 

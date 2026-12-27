@@ -9,6 +9,7 @@
 
 
 #include <cmath>
+#include <complex>
 #include <cstddef>
 #include <limits>
 
@@ -942,4 +943,42 @@ namespace xt
         EXPECT_FALSE(xt::all(xt::transpose(big) < 2.));
     }
 
+    TEST(xoperation, allclose_special_values)
+    {
+        const double inf = std::numeric_limits<double>::infinity();
+        const double nan = std::numeric_limits<double>::quiet_NaN();
+        const std::vector<double> values = {0., -0., 1., 1. + 1e-9, -1., 1e300, inf, -inf, nan};
+        for (const double x : values)
+        {
+            for (const double y : values)
+            {
+                for (const bool equal_nan : {false, true})
+                {
+                    bool expected;
+                    if (std::isnan(x) && std::isnan(y))
+                    {
+                        expected = equal_nan;
+                    }
+                    else if (std::isinf(x) && std::isinf(y))
+                    {
+                        expected = x == y;
+                    }
+                    else
+                    {
+                        const double d = std::abs(x - y);
+                        expected = d <= 1e-8 || d <= 1e-5 * std::max(std::abs(x), std::abs(y));
+                    }
+                    const xt::xtensor<double, 1> a = {x};
+                    const xt::xtensor<double, 1> b = {y};
+                    const xt::xtensor<bool, 1> res = xt::isclose(a, b, 1e-5, 1e-8, equal_nan);
+                    EXPECT_EQ(res(0), expected);
+                }
+            }
+        }
+
+        // NaN takes precedence over infinity for a complex number holding both.
+        const xt::xtensor<std::complex<double>, 1> z = {std::complex<double>(nan, inf)};
+        const xt::xtensor<bool, 1> res = xt::isclose(z, z, 1e-5, 1e-8, true);
+        EXPECT_TRUE(res(0));
+    }
 }
