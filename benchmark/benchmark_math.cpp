@@ -61,6 +61,21 @@ namespace xt
             init_benchmark_data(lhs, rhs, size0, size1);
         }
 
+        // Untimed validation of a computed result against a scalar reference.
+        template <class V, class G>
+        inline void check_benchmark_result(benchmark::State& state, const V& res, G expected)
+        {
+            for (std::size_t i = 0; i < res.size(); ++i)
+            {
+                const double value = expected(i);
+                if (!(std::abs(res.data()[i] - value) <= 1e-12 * (1 + std::abs(value))))
+                {
+                    state.SkipWithError("benchmark result mismatch");
+                    return;
+                }
+            }
+        }
+
         /***********************
          * Benchmark functions *
          ***********************/
@@ -77,6 +92,18 @@ namespace xt
             {
                 xt::noalias(res) = f(lhs, rhs);
                 benchmark::DoNotOptimize(res.data());
+                benchmark::ClobberMemory();
+            }
+            if (F::name() == "add")
+            {
+                check_benchmark_result(
+                    state,
+                    res,
+                    [&](std::size_t i)
+                    {
+                        return f(lhs.data()[i], rhs.data()[i]);
+                    }
+                );
             }
         }
 
@@ -108,6 +135,18 @@ namespace xt
             {
                 xt::noalias(res) = f(lhs);
                 benchmark::DoNotOptimize(res.data());
+                benchmark::ClobberMemory();
+            }
+            if (F::name() == "exp")
+            {
+                check_benchmark_result(
+                    state,
+                    res,
+                    [&](std::size_t i)
+                    {
+                        return f(lhs.data()[i]);
+                    }
+                );
             }
         }
 
@@ -123,9 +162,21 @@ namespace xt
             {
                 for (std::size_t i = 0; i < size; ++i)
                 {
-                    res.data()[i] = f(lhs.data()[i], res.data()[i]);
+                    res.data()[i] = f(lhs.data()[i], rhs.data()[i]);
                 }
                 benchmark::DoNotOptimize(res.data());
+                benchmark::ClobberMemory();
+            }
+            if (F::name() == "add")
+            {
+                check_benchmark_result(
+                    state,
+                    res,
+                    [&](std::size_t i)
+                    {
+                        return f(lhs.data()[i], rhs.data()[i]);
+                    }
+                );
             }
         }
 
@@ -144,6 +195,18 @@ namespace xt
                     res.data()[i] = f(lhs.data()[i]);
                 }
                 benchmark::DoNotOptimize(res.data());
+                benchmark::ClobberMemory();
+            }
+            if (F::name() == "exp")
+            {
+                check_benchmark_result(
+                    state,
+                    res,
+                    [&](std::size_t i)
+                    {
+                        return f(lhs.data()[i]);
+                    }
+                );
             }
         }
 
