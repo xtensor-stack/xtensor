@@ -10,6 +10,8 @@
 #ifndef XTENSOR_ASSIGNER_HPP
 #define XTENSOR_ASSIGNER_HPP
 
+#include <atomic>
+
 #include "../core/xassign_proxy.hpp"
 #include "../core/xfunction.hpp"
 
@@ -676,9 +678,35 @@ namespace xt
     template <class E1, class E2>
     void linear_assigner<E1, E2>::assign_simd(E1& e1, const E2& e2, size_type begin, size_type end) const
     {
-        for (size_type i = begin; i < end; i += simd_size)
+        const auto load = [&e2](size_type i)
         {
-            e1.template store_simd<lhs_align_mode>(i, e2.template load_simd<rhs_align_mode, value_type>(i));
+            return e2.template load_simd<rhs_align_mode, value_type>(i);
+        };
+        const auto store = [&e1](size_type i, const auto& batch)
+        {
+            e1.template store_simd<lhs_align_mode>(i, batch);
+        };
+
+        // Vector stores may alias anything, so the compiler reloads the operand pointers and
+        // scalars after each one. Loading several batches before storing amortizes that cost.
+        // The fence keeps the stores in ascending order: GCC otherwise may store the first batch
+        // last, which is up to 50% slower once the destination no longer fits in the L1 cache.
+        size_type i = begin;
+        for (; i + 4 * simd_size <= end; i += 4 * simd_size)
+        {
+            const auto b0 = load(i);
+            const auto b1 = load(i + simd_size);
+            const auto b2 = load(i + 2 * simd_size);
+            const auto b3 = load(i + 3 * simd_size);
+            std::atomic_signal_fence(std::memory_order_release);
+            store(i, b0);
+            store(i + simd_size, b1);
+            store(i + 2 * simd_size, b2);
+            store(i + 3 * simd_size, b3);
+        }
+        for (; i < end; i += simd_size)
+        {
+            store(i, load(i));
         }
     }
 
