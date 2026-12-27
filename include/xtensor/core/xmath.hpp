@@ -638,8 +638,9 @@ namespace xt
                 return xtl::select(lo < hi, xtl::select(v < lo, lo, xtl::select(hi < v, hi, v)), hi);
             }
 
-            template <class A1, class A2, class A3>
-            constexpr auto simd_apply(const A1& v, const A2& lo, const A3& hi) const
+            // A single template parameter, as required by has_simd_apply.
+            template <class B>
+            constexpr auto simd_apply(const B& v, const B& lo, const B& hi) const
             {
                 return xt_simd::select(lo < hi, xt_simd::select(v < lo, lo, xt_simd::select(hi < v, hi, v)), hi);
             }
@@ -828,9 +829,22 @@ namespace xt
         std::numeric_limits<xvalue_type_t<std::decay_t<E>>>::max()
     )
 
+    // Boolean operands load as batch_bool, which clamp_fun cannot mix or order.
+    template <class T, class... CT>
+    struct has_simd_interface<xfunction<math::clamp_fun, CT...>, T>
+        : std::conjunction<
+              std::negation<std::is_same<typename std::decay_t<CT>::value_type, bool>>...,
+              has_simd_type<T>,
+              has_simd_apply<math::clamp_fun, xt_simd::simd_type<T>>,
+              has_simd_interface<std::decay_t<CT>, T>...>
+    {
+    };
+
     /**
      * @ingroup basic_functions
      * @brief Clip values between hi and lo
+     *
+     * Evaluated without SIMD when an operand is boolean.
      *
      * Returns an \ref xfunction for the element-wise clipped
      * values between lo and hi

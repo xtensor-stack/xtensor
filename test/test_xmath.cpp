@@ -201,6 +201,60 @@ namespace xt
         EXPECT_EQ(fdim(sa, b)(0, 0), std::fdim(sa, b(0, 0)));
     }
 
+    // clip is evaluated with SIMD batches unless an operand is boolean: compare assigned results
+    // of minimum, maximum and clip with element access, for narrow, boolean and mixed operand types.
+    template <class A, class B>
+    void check_min_max_clip()
+    {
+        constexpr std::size_t n = 67;
+        auto a = xt::xtensor<A, 1>::from_shape({n});
+        auto b = xt::xtensor<B, 1>::from_shape({n});
+        for (std::size_t i = 0; i < n; ++i)
+        {
+            a(i) = static_cast<A>(i * 7 % 11);
+            b(i) = static_cast<B>(i * 5 % 13);
+        }
+        const auto lo = static_cast<A>(2);
+        const auto hi = static_cast<A>(8);
+
+        const auto mx = xt::eval(xt::maximum(a, b));
+        const auto mn = xt::eval(xt::minimum(a, b));
+        const auto cl = xt::eval(xt::clip(a, lo, hi));
+        for (std::size_t i = 0; i < n; ++i)
+        {
+            EXPECT_EQ(mx(i), xt::maximum(a, b)(i));
+            EXPECT_EQ(mn(i), xt::minimum(a, b)(i));
+            EXPECT_EQ(cl(i), xt::clip(a, lo, hi)(i));
+        }
+    }
+
+    TEST(xmath, min_max_clip_types)
+    {
+        const xt::xtensor<int, 1> v = xt::arange<int>(-5, 40);
+        const auto mask_clip = xt::eval(xt::clip(v > 3, 0, 1));
+        const auto wide_clip = xt::eval(xt::clip(v, 0.5, 20.5));
+        for (std::size_t i = 0; i < v.size(); ++i)
+        {
+            EXPECT_EQ(mask_clip(i), v(i) > 3 ? 1 : 0);
+            EXPECT_EQ(wide_clip(i), std::min(std::max(static_cast<double>(v(i)), 0.5), 20.5));
+        }
+        check_min_max_clip<bool, bool>();
+        check_min_max_clip<char, char>();
+        check_min_max_clip<signed char, signed char>();
+        check_min_max_clip<unsigned char, unsigned char>();
+        check_min_max_clip<short, short>();
+        check_min_max_clip<unsigned short, unsigned short>();
+        check_min_max_clip<int, int>();
+        check_min_max_clip<unsigned int, unsigned int>();
+        check_min_max_clip<long long, long long>();
+        check_min_max_clip<unsigned long long, unsigned long long>();
+        check_min_max_clip<float, float>();
+        check_min_max_clip<double, double>();
+        check_min_max_clip<int, double>();
+        check_min_max_clip<double, int>();
+        check_min_max_clip<float, double>();
+    }
+
     TEST(xmath, amin_amax)
     {
         xarray<double> a{-10.0};
