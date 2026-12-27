@@ -15,13 +15,25 @@
 
 namespace xt
 {
+    // Untimed validation of the constructed (1, 2, :, :) view.
+    template <class V, class T>
+    inline void check_created_view(benchmark::State& state, const V& v, const T& tens)
+    {
+        if (v.dimension() != 2 || v.shape()[0] != 3 || v.shape()[1] != 3 || v(0, 0) != tens(1, 2, 0, 0))
+        {
+            state.SkipWithError("benchmark result mismatch");
+        }
+    }
+
     inline void create_xview(benchmark::State& state)
     {
         xt::xtensor<double, 4> tens = xt::random::rand<double>({100, 100, 3, 3});
         for (auto _ : state)
         {
             auto v = xt::view(tens, 1, 2, all(), all());
+            benchmark::DoNotOptimize(v);
         }
+        check_created_view(state, xt::view(tens, 1, 2, all(), all()), tens);
     }
 
     inline void create_strided_view_outofplace(benchmark::State& state)
@@ -31,7 +43,9 @@ namespace xt
         for (auto _ : state)
         {
             auto v = xt::strided_view(tens, sv);
+            benchmark::DoNotOptimize(v);
         }
+        check_created_view(state, xt::strided_view(tens, sv), tens);
     }
 
     inline void create_strided_view_inplace(benchmark::State& state)
@@ -40,7 +54,9 @@ namespace xt
         for (auto _ : state)
         {
             auto v = xt::strided_view(tens, {1, 2, all(), all()});
+            benchmark::DoNotOptimize(v);
         }
+        check_created_view(state, xt::strided_view(tens, {1, 2, all(), all()}), tens);
     }
 
     inline void assign_create_view(benchmark::State& state)

@@ -73,6 +73,7 @@ namespace xt
                     res.data()[i] = 3.0 * x.data()[i] - 2.0 * y.data()[i];
                 }
                 benchmark::DoNotOptimize(res.data());
+                benchmark::ClobberMemory();
             }
         }
 
@@ -85,6 +86,7 @@ namespace xt
             {
                 xt::noalias(res) = 3.0 * x - 2.0 * y;
                 benchmark::DoNotOptimize(res.data());
+                benchmark::ClobberMemory();
             }
         }
 
