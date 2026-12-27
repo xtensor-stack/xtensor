@@ -1073,6 +1073,24 @@ namespace xt
         }
     }
 
+    TEST(xmath, interp_fill_only_outside_samples)
+    {
+        const xtensor<double, 1> queries = {-1., 0., 0., 0.5, 1., 1., 2.};
+        const xtensor<double, 1> xp = {0., 1.};
+        const xtensor<double, 1> fp = {10., 20.};
+        const xtensor<double, 1> expected = {-99., 10., 10., 15., 20., 20., 99.};
+        EXPECT_EQ(interp(queries, xp, fp, -99., 99.), expected);
+
+        const xtensor<double, 1> single_xp = {0.};
+        const xtensor<double, 1> single_fp = {10.};
+        const xtensor<double, 1> single_expected = {-99., 10., 10., 99., 99., 99., 99.};
+        EXPECT_EQ(interp(queries, single_xp, single_fp, -99., 99.), single_expected);
+
+        const xtensor<double, 1> at_knot = {0., 0.};
+        const xtensor<double, 1> at_knot_expected = {10., 10.};
+        EXPECT_EQ(interp(at_knot, single_xp, single_fp, -99., 99.), at_knot_expected);
+    }
+
     TEST(xmath, cov)
     {
         xt::xarray<double> x = {0.0, 1.0, 2.0};
