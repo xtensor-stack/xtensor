@@ -11,6 +11,8 @@
 #define XTENSOR_OPERATION_HPP
 
 #include <algorithm>
+#include <cstddef>
+#include <functional>
 #include <type_traits>
 
 #include <xtl/xsequence.hpp>
@@ -22,6 +24,59 @@
 
 namespace xt
 {
+
+    namespace detail
+    {
+        // Whether linear_begin visits each element of the expressions, which must have the same
+        // shape, exactly once and in the same order for all of them.
+        template <class E, class... Es>
+        inline bool has_common_linear_access(const E& e, const Es&... es)
+        {
+            svector<std::ptrdiff_t, 4> strides(e.dimension());
+            if constexpr (requires {
+                              e.has_linear_assign(strides);
+                              (es.has_linear_assign(strides), ...);
+                          })
+            {
+                for (const auto layout : {layout_type::row_major, layout_type::column_major})
+                {
+                    compute_strides(e.shape(), layout, strides);
+                    if (e.has_linear_assign(strides) && (es.has_linear_assign(strides) && ...))
+                    {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        // Below this size, setting up the blockwise path costs more than it saves.
+        inline constexpr std::size_t blockwise_min_size = 16;
+
+        // std::all_of over `size` elements of iterators advanced together. pred is applied in blocks
+        // without branches, so that the compiler can vectorize them; a failure stops after its block.
+        template <class P, class... It>
+        inline bool blockwise_all_of(P pred, std::size_t size, It... it)
+        {
+            constexpr std::size_t block_size = 64;
+            while (size != 0)
+            {
+                const std::size_t n = (std::min)(size, block_size);
+                bool failed = false;
+                for (std::size_t i = 0; i < n; ++i)
+                {
+                    failed |= !pred(*it...);
+                    (++it, ...);
+                }
+                if (failed)
+                {
+                    return false;
+                }
+                size -= n;
+            }
+            return true;
+        }
+    }
 
     /***********
      * helpers *
@@ -632,6 +687,26 @@ namespace xt
         const E2& de2 = e2.derived_cast();
         bool res = de1.dimension() == de2.dimension()
                    && std::equal(de1.shape().begin(), de1.shape().end(), de2.shape().begin());
+        if constexpr (std::is_arithmetic_v<typename E1::value_type> && std::is_arithmetic_v<typename E2::value_type>)
+        {
+            if (res && de1.size() >= detail::blockwise_min_size)
+            {
+                // A difference in the first element costs neither the stride check nor a block.
+                if (!(*de1.cbegin() == *de2.cbegin()))
+                {
+                    return false;
+                }
+                if (detail::has_common_linear_access(de1, de2))
+                {
+                    return detail::blockwise_all_of(
+                        std::equal_to<>{},
+                        de1.size(),
+                        linear_begin(de1),
+                        linear_begin(de2)
+                    );
+                }
+            }
+        }
         auto iter1 = de1.begin();
         auto iter2 = de2.begin();
         auto iter_end = de1.end();
@@ -936,6 +1011,20 @@ namespace xt
     {
         using xtype = std::decay_t<E>;
         using value_type = typename xtype::value_type;
+        if constexpr (std::is_arithmetic_v<value_type>)
+        {
+            if (e.size() >= detail::blockwise_min_size)
+            {
+                if (static_cast<bool>(*e.cbegin()))
+                {
+                    return true;
+                }
+                if (detail::has_common_linear_access(e))
+                {
+                    return !detail::blockwise_all_of(std::logical_not<>{}, e.size(), linear_begin(e));
+                }
+            }
+        }
         return std::any_of(
             e.cbegin(),
             e.cend(),
@@ -960,6 +1049,25 @@ namespace xt
     {
         using xtype = std::decay_t<E>;
         using value_type = typename xtype::value_type;
+        if constexpr (std::is_arithmetic_v<value_type>)
+        {
+            if (e.size() >= detail::blockwise_min_size)
+            {
+                if (!static_cast<bool>(*e.cbegin()))
+                {
+                    return false;
+                }
+                if (detail::has_common_linear_access(e))
+                {
+                    // Not std::identity: returning a reference stops clang from vectorizing allclose.
+                    const auto to_bool = [](bool v)
+                    {
+                        return v;
+                    };
+                    return detail::blockwise_all_of(to_bool, e.size(), linear_begin(e));
+                }
+            }
+        }
         return std::all_of(
             e.cbegin(),
             e.cend(),
