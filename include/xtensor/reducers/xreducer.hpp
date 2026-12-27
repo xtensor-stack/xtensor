@@ -1137,6 +1137,7 @@ namespace xt
         reference aggregate(size_type dim) const;
         reference aggregate_impl(size_type dim, /*keep_dims=*/std::false_type) const;
         reference aggregate_impl(size_type dim, /*keep_dims=*/std::true_type) const;
+        reference reduce_axis(size_type index, size_type size) const;
 
         substepper_type get_substepper_begin() const;
         size_type get_dim(size_type dim) const noexcept;
@@ -1810,6 +1811,36 @@ namespace xt
         return res;
     }
 
+    // Reduces the elements along the axis `index`, leaving the stepper where it was.
+    template <class F, class CT, class X, class O>
+    inline auto xreducer_stepper<F, CT, X, O>::reduce_axis(size_type index, size_type size) const -> reference
+    {
+        const auto run = [this, index, size](auto& stepper) -> reference
+        {
+            reference res = m_reducer->m_reduce(static_cast<reference>(m_reducer->m_init()), *stepper);
+            for (size_type i = 1; i != size; ++i)
+            {
+                stepper.step(index);
+                res = m_reducer->m_reduce(res, *stepper);
+            }
+            return res;
+        };
+
+        // A local copy lets the compiler keep the position in a register. Steppers holding an
+        // index container are walked in place instead, as copying them may allocate.
+        if constexpr (std::is_trivially_copy_constructible_v<substepper_type>)
+        {
+            auto stepper = m_stepper;
+            return run(stepper);
+        }
+        else
+        {
+            reference res = run(m_stepper);
+            m_stepper.reset(index);
+            return res;
+        }
+    }
+
     template <class F, class CT, class X, class O>
     inline auto xreducer_stepper<F, CT, X, O>::aggregate_impl(size_type dim, std::false_type) const -> reference
     {
@@ -1825,17 +1856,12 @@ namespace xt
                 m_stepper.step(index);
                 res = m_reducer->m_merge(res, aggregate_impl(dim + 1, typename O::keep_dims()));
             }
+            m_stepper.reset(index);
         }
         else
         {
-            res = m_reducer->m_reduce(static_cast<reference>(m_reducer->m_init()), *m_stepper);
-            for (size_type i = 1; i != size; ++i)
-            {
-                m_stepper.step(index);
-                res = m_reducer->m_reduce(res, *m_stepper);
-            }
+            res = reduce_axis(index, size);
         }
-        m_stepper.reset(index);
         return res;
     }
 
@@ -1857,17 +1883,12 @@ namespace xt
                     m_stepper.step(index);
                     res = m_reducer->m_merge(res, aggregate_impl(dim + 1, typename O::keep_dims()));
                 }
+                m_stepper.reset(index);
             }
             else
             {
-                res = m_reducer->m_reduce(static_cast<reference>(m_reducer->m_init()), *m_stepper);
-                for (size_type i = 1; i != size; ++i)
-                {
-                    m_stepper.step(index);
-                    res = m_reducer->m_reduce(res, *m_stepper);
-                }
+                res = reduce_axis(index, size);
             }
-            m_stepper.reset(index);
         }
         else
         {

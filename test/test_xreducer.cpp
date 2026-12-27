@@ -1116,6 +1116,36 @@ namespace xt
         check_immediate_offset_carries<layout_type::column_major>();
     }
 
+    // Lazy reductions walk container steppers through a local copy, and index-holding
+    // generator steppers in place: both must give the same, position-preserving result.
+    template <layout_type L>
+    void check_lazy_inner_axis()
+    {
+        const auto a = make_offset_input<L>(3);
+        const xarray<double, L> gen_values = xt::arange<double>(120).reshape({2, 3, 4, 5});
+        const auto gen = xt::arange<double>(120).reshape({2, 3, 4, 5});
+        const std::vector<std::vector<std::size_t>> all_axes = {{0}, {3}, {0, 2}, {1, 3}, {0, 1, 2, 3}};
+        for (const auto& axes : all_axes)
+        {
+            EXPECT_EQ(xt::eval(xt::sum(a, axes)), xt::sum(a, axes, xt::evaluation_strategy::immediate));
+            EXPECT_EQ(
+                xt::eval(xt::sum(a, axes, xt::keep_dims | xt::initial(7.0))),
+                xt::sum(a, axes, xt::keep_dims | xt::initial(7.0) | xt::evaluation_strategy::immediate)
+            );
+            EXPECT_EQ(xt::eval(xt::sum(gen, axes)), xt::sum(gen_values, axes, xt::evaluation_strategy::immediate));
+            EXPECT_EQ(
+                xt::eval(xt::sum(gen, axes, xt::keep_dims)),
+                xt::sum(gen_values, axes, xt::keep_dims | xt::evaluation_strategy::immediate)
+            );
+        }
+    }
+
+    TEST(xreducer, lazy_inner_axis)
+    {
+        check_lazy_inner_axis<layout_type::row_major>();
+        check_lazy_inner_axis<layout_type::column_major>();
+    }
+
     TEST(xreducer, zero_shape)
     {
         xt::xarray<int> x = xt::zeros<int>({0, 1});
