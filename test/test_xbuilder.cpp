@@ -454,6 +454,65 @@ namespace xt
         EXPECT_EQ(ls.unchecked(10), ls(10));
     }
 
+    // Element lookup along every axis, with operands of unequal length for concatenate.
+    TEST(xbuilder, concatenate_stack_all_axes)
+    {
+        const auto make = [](std::array<std::size_t, 3> shape, double base)
+        {
+            auto a = xt::xtensor<double, 3>::from_shape(shape);
+            for (std::size_t i = 0; i < a.size(); ++i)
+            {
+                a.data()[i] = base + static_cast<double>(i);
+            }
+            return a;
+        };
+        const std::array<std::size_t, 3> shape = {2, 3, 4};
+        const auto a = make(shape, 0.);
+        for (std::size_t axis = 0; axis < 3; ++axis)
+        {
+            auto other = shape;
+            other[axis] = 5;
+            const auto b = make(other, 1000.);
+            const xt::xarray<double> c = xt::concatenate(xt::xtuple(a, b), axis);
+            std::array<std::size_t, 3> idx = {};
+            for (idx[0] = 0; idx[0] < c.shape(0); ++idx[0])
+            {
+                for (idx[1] = 0; idx[1] < c.shape(1); ++idx[1])
+                {
+                    for (idx[2] = 0; idx[2] < c.shape(2); ++idx[2])
+                    {
+                        auto local = idx;
+                        const bool second = local[axis] >= shape[axis];
+                        local[axis] -= second ? shape[axis] : 0;
+                        const auto& src = second ? b : a;
+                        EXPECT_EQ(c(idx[0], idx[1], idx[2]), src(local[0], local[1], local[2]));
+                    }
+                }
+            }
+        }
+
+        const auto d = make(shape, 500.);
+        for (std::size_t axis = 0; axis < 4; ++axis)
+        {
+            const xt::xarray<double> s = xt::stack(xt::xtuple(a, d), axis);
+            for (std::size_t n = 0; n < 2; ++n)
+            {
+                for (std::size_t i = 0; i < 2; ++i)
+                {
+                    for (std::size_t j = 0; j < 3; ++j)
+                    {
+                        for (std::size_t k = 0; k < 4; ++k)
+                        {
+                            std::vector<std::size_t> idx = {i, j, k};
+                            idx.insert(idx.begin() + static_cast<std::ptrdiff_t>(axis), n);
+                            EXPECT_EQ(s.element(idx.begin(), idx.end()), (n == 0 ? a : d)(i, j, k));
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     TEST(xbuilder, stack)
     {
         xarray<double> a = {{{0, 1, 2}, {3, 4, 5}}, {{6, 7, 8}, {9, 10, 11}}};
