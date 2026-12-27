@@ -142,6 +142,68 @@ namespace xt
         using type = my_vector<T>;
     };
 
+    // The stepper fallback walks the innermost dimension in a plain loop: cover ranks 0 to 3,
+    // unit and zero extents, a broadcast operand and both traversal orders.
+    template <layout_type L>
+    void check_stepper_assign()
+    {
+        const std::vector<std::vector<std::size_t>> shapes = {
+            {},
+            {0},
+            {1},
+            {5},
+            {3, 4},
+            {1, 4},
+            {4, 1},
+            {2, 1, 4},
+            {2, 0, 3},
+            {2, 3, 0},
+            {1, 1, 1},
+            {2, 3, 4},
+            {1, 1, 5},
+            {5, 1, 1},
+            {2, 3, 1, 1},
+            {1, 1, 2, 3}
+        };
+        for (const auto& shape : shapes)
+        {
+            auto src = xt::xarray<double, L>::from_shape(shape);
+            for (std::size_t i = 0; i < src.size(); ++i)
+            {
+                src.data()[i] = static_cast<double>(i);
+            }
+            auto dst = xt::xarray<double, L>::from_shape(shape);
+            dst.fill(-1.);
+            const auto expr = src * 2.0 + 1.0;
+            xt::stepper_assigner<decltype(dst), std::decay_t<decltype(expr)>, L>(dst, expr).run();
+            for (std::size_t i = 0; i < dst.size(); ++i)
+            {
+                EXPECT_EQ(dst.data()[i], static_cast<double>(2 * i + 1));
+            }
+        }
+
+        const xt::xarray<double, L> row = {1., 2., 3., 4.};
+        auto dst = xt::xarray<double, L>::from_shape({2, 3, 4});
+        const auto expr = row * 10.0;
+        xt::stepper_assigner<decltype(dst), std::decay_t<decltype(expr)>, L>(dst, expr).run();
+        for (std::size_t i = 0; i < 2; ++i)
+        {
+            for (std::size_t j = 0; j < 3; ++j)
+            {
+                for (std::size_t k = 0; k < 4; ++k)
+                {
+                    EXPECT_EQ(dst(i, j, k), row(k) * 10.0);
+                }
+            }
+        }
+    }
+
+    TEST(xassign, stepper_assign_rows)
+    {
+        check_stepper_assign<layout_type::row_major>();
+        check_stepper_assign<layout_type::column_major>();
+    }
+
     TEST(xassign, mix_shape_types)
     {
         {
