@@ -113,6 +113,17 @@ namespace xt
         EXPECT_TRUE((std::is_same<expr_type::inner_backstrides_type, expected_strides_type>::value));
     }
 
+    TEST(xexpression, shared_xfunction_broadcast)
+    {
+        xarray<double> a = {{1., 2.}, {3., 4.}};
+        xarray<double> b = {10., 20.};
+        b.reshape({2, 1});
+
+        xarray<double> result = share(a + b);
+        xarray<double> expected = {{11., 12.}, {23., 24.}};
+        EXPECT_EQ(result, expected);
+    }
+
     TEST(xexpression, shared_expr_return)
     {
         auto expr = fun();

@@ -79,6 +79,9 @@ namespace xt
     {
         template <class E>
         xshared_expression<E> make_xshared_impl(xsharable_expression<E>&&);
+
+        template <class F, class... CT, class P>
+        bool get_rhs_triviality(const xshared_expression<xfunction<F, CT...>>&, P);
     }
 
     template <class D>
@@ -734,6 +737,9 @@ namespace xt
         }
 
     private:
+
+        template <class Fn, class... Args, class P>
+        friend bool detail::get_rhs_triviality(const xshared_expression<xfunction<Fn, Args...>>&, P);
 
         std::shared_ptr<E> m_ptr;
     };

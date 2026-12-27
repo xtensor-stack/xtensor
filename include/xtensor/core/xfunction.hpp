@@ -368,6 +368,9 @@ namespace xt
         functor_type m_f;
         mutable xfunction_cache<detail::promote_index<typename std::decay_t<CT>::shape_type...>> m_cache;
 
+        template <class Fn, class... Args, class P>
+        friend bool detail::get_rhs_triviality(const xshared_expression<xfunction<Fn, Args...>>&, P);
+
         friend class xfunction_iterator<F, CT...>;
         friend class xfunction_stepper<F, CT...>;
         friend class xconst_iterable<self_type>;
