@@ -116,6 +116,7 @@ set(XTENSOR_BENCHMARK
     benchmark_builder.cpp
     benchmark_container.cpp
     benchmark_creation.cpp
+    benchmark_partial_reducer.cpp
     benchmark_increment_stepper.cpp
     benchmark_lambda_expressions.cpp
     benchmark_math.cpp
