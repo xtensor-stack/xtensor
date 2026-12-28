@@ -10,6 +10,10 @@
 #ifndef XTENSOR_ASSIGNER_HPP
 #define XTENSOR_ASSIGNER_HPP
 
+#include <type_traits>
+
+#include <xtl/xoptional_meta.hpp>
+
 #include "../core/xassign_proxy.hpp"
 #include "../core/xfunction.hpp"
 
@@ -134,8 +138,22 @@ namespace xt
         using type = waterfall_assigner<E1, E2>;
     };
 
+    namespace detail
+    {
+        // std::vector<bool> and xdynamic_bitset, used for the values and flags of optional
+        // containers, store several elements per word: threads cannot write them concurrently.
+        // Both are accessed through proxy references.
+        template <class E>
+        inline constexpr bool has_packed_elements_v = !std::is_reference_v<typename E::reference>
+                                                      && (std::is_same_v<typename E::value_type, bool>
+                                                          || xtl::is_xoptional<typename E::value_type>::value);
+    }
+
     template <class E1, class E2, class Tag>
-    using parallel_assigner_t = typename parallel_assigner<E1, E2, Tag>::type;
+    using parallel_assigner_t = std::conditional_t<
+        detail::has_packed_elements_v<E1>,
+        noparallel_assigner<E1, E2>,
+        typename parallel_assigner<E1, E2, Tag>::type>;
 
     /***********
      * Helpers *
