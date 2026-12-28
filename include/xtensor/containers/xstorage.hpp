@@ -1216,11 +1216,10 @@ namespace xt
 
         // Update ref if element moved
         const T* elt_ptr = &elt;
-        bool cond = it <= elt_ptr && elt_ptr < m_end;
+        const bool cond = it <= elt_ptr && elt_ptr < m_end;
         // More complicated than incrementing elt_ptr, but this avoids
-        // false positive array-bounds warning on GCC 10
-        const T* src_ptr = cond ? it + (elt_ptr - it) + std::ptrdiff_t(1) : elt_ptr;
-        *it = *src_ptr;
+        // false positive array-bounds warning on GCC >= 10, with -O2 or -O3.
+        *it = elt_ptr[cond ? 1 : 0];
         return it;
     }
 
