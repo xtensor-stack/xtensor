@@ -100,6 +100,28 @@ namespace xt
         EXPECT_EQ(res(1, 1), xtl::missing<bool>());
     }
 
+    TEST(xoptional, bool_operation_repeated)
+    {
+        // Values and flags are bit-packed: parallel assignment used to lose writes intermittently.
+        xtensor_optional<bool, 1> m = xtensor_optional<bool, 1>::from_shape({10});
+        for (std::size_t i = 0; i < m.size(); ++i)
+        {
+            m(i) = i % 7 == 0 ? xtl::missing<bool>() : xtl::xoptional<bool>(i % 3 != 0);
+        }
+
+        std::size_t errors = 0;
+        for (std::size_t run = 0; run < 20000; ++run)
+        {
+            xtensor_optional<bool, 1> res = m && m;
+            for (std::size_t i = 0; i < m.size(); ++i)
+            {
+                const bool present = i % 7 != 0;
+                errors += res(i).has_value() != present || (present && res(i).value() != (i % 3 != 0));
+            }
+        }
+        EXPECT_EQ(errors, std::size_t(0));
+    }
+
     TEST(xoptional, xio)
     {
         std::ostringstream oss;
