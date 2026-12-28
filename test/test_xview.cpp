@@ -470,6 +470,22 @@ namespace xt
         EXPECT_EQ(v3(2, 3, 1, 1), arr(1, 2));
     }
 
+    TEST(xview, access_with_fixed_third_axis)
+    {
+        xarray<int> a = zeros<int>({2, 3, 4});
+        auto v = view(a, all(), all(), 3);
+        v(1, 2) = 42;
+        EXPECT_EQ(a(1, 2, 3), 42);
+        EXPECT_EQ(v(0, 1, 2), 42);
+
+        // The same slices on a higher-rank array leave the last axis implicit.
+        xarray<int> b = zeros<int>({2, 3, 4, 5});
+        b(1, 2, 3, 4) = 17;
+        const auto w = view(b, all(), all(), 3);
+        EXPECT_EQ(w(1, 2, 4), 17);
+        EXPECT_EQ(w(0, 1, 2, 4), 17);
+    }
+
     TEST(xview_mapping, access)
     {
         xt::xarray<double> arr{{1.0, 2.0, 3.0}, {2.0, 5.0, 7.0}, {2.0, 5.0, 7.0}};
