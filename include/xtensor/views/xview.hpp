@@ -687,6 +687,9 @@ namespace xt
         void compute_strides(std::true_type) const;
         void compute_strides(std::false_type) const;
 
+        // Each non-integral slice contributes an axis. Implicit trailing axes can raise the rank.
+        static constexpr std::size_t min_rank = sizeof...(S) - integral_count<S...>();
+
         reference access();
 
         template <class Arg, class... Args>
@@ -1594,9 +1597,12 @@ namespace xt
     template <class Arg, class... Args>
     inline auto xview<CT, S...>::access(Arg arg, Args... args) -> reference
     {
-        if (sizeof...(Args) >= this->dimension())
+        if constexpr (sizeof...(Args) >= min_rank)
         {
-            return access(args...);
+            if (sizeof...(Args) >= this->dimension())
+            {
+                return access(args...);
+            }
         }
         return access_impl(make_index_sequence(arg, args...), arg, args...);
     }
@@ -1611,9 +1617,12 @@ namespace xt
     template <class Arg, class... Args>
     inline auto xview<CT, S...>::access(Arg arg, Args... args) const -> const_reference
     {
-        if (sizeof...(Args) >= this->dimension())
+        if constexpr (sizeof...(Args) >= min_rank)
         {
-            return access(args...);
+            if (sizeof...(Args) >= this->dimension())
+            {
+                return access(args...);
+            }
         }
         return access_impl(make_index_sequence(arg, args...), arg, args...);
     }
