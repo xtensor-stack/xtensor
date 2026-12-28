@@ -10,6 +10,9 @@
 #ifndef XTENSOR_ASSIGNER_HPP
 #define XTENSOR_ASSIGNER_HPP
 
+#include <atomic>
+#include <type_traits>
+
 #include "../core/xassign_proxy.hpp"
 #include "../core/xfunction.hpp"
 
@@ -673,12 +676,68 @@ namespace xt
         }
     }
 
+    namespace detail
+    {
+        struct negate;
+        struct plus;
+        struct minus;
+        struct multiplies;
+        struct divides;
+
+        // True when loading a batch of E takes only loads and arithmetic instructions.
+        // Operands other than xfunction are considered cheap.
+        template <class E>
+        struct is_arithmetic_expression : std::true_type
+        {
+        };
+
+        template <class F, class... CT>
+        struct is_arithmetic_expression<xfunction<F, CT...>>
+            : std::bool_constant<
+                  (std::is_same_v<F, negate> || std::is_same_v<F, plus> || std::is_same_v<F, minus>
+                   || std::is_same_v<F, multiplies>
+                   || std::is_same_v<F, divides>) &&(is_arithmetic_expression<std::decay_t<CT>>::value&&...)>
+        {
+        };
+    }
+
     template <class E1, class E2>
     void linear_assigner<E1, E2>::assign_simd(E1& e1, const E2& e2, size_type begin, size_type end) const
     {
-        for (size_type i = begin; i < end; i += simd_size)
+        const auto load = [&e2](size_type i)
         {
-            e1.template store_simd<lhs_align_mode>(i, e2.template load_simd<rhs_align_mode, value_type>(i));
+            return e2.template load_simd<rhs_align_mode, value_type>(i);
+        };
+        const auto store = [&e1](size_type i, const auto& batch)
+        {
+            e1.template store_simd<lhs_align_mode>(i, batch);
+        };
+
+        // Vector stores may alias anything, so the compiler reloads the operand pointers and
+        // scalars after each one. Loading several batches before storing amortizes that cost.
+        // The fence keeps the stores in ascending order: GCC otherwise may store the first batch
+        // last, which is up to 50% slower once the destination no longer fits in the L1 cache.
+        size_type i = begin;
+        // Only for cheap loads: with four call sites the compiler stops inlining costly ones,
+        // such as math functions. Integer operations do not benefit either.
+        if constexpr (detail::is_arithmetic_expression<E2>::value && std::is_floating_point_v<typename E1::value_type>)
+        {
+            for (; i + 4 * simd_size <= end; i += 4 * simd_size)
+            {
+                const auto b0 = load(i);
+                const auto b1 = load(i + simd_size);
+                const auto b2 = load(i + 2 * simd_size);
+                const auto b3 = load(i + 3 * simd_size);
+                std::atomic_signal_fence(std::memory_order_release);
+                store(i, b0);
+                store(i + simd_size, b1);
+                store(i + 2 * simd_size, b2);
+                store(i + 3 * simd_size, b3);
+            }
+        }
+        for (; i < end; i += simd_size)
+        {
+            store(i, load(i));
         }
     }
 

@@ -173,4 +173,35 @@ namespace xt
         auto a = xt::xtensor<float, 1>::from_shape({2});
         XT_ASSERT_THROW(a = xt::expand_dims(a, 0), std::runtime_error);
     }
+
+    template <class T>
+    void check_linear_assign_sizes()
+    {
+        // Covers every tail length around the batched SIMD loop, for any batch width up to 16.
+        for (std::size_t n = 0; n <= 130; ++n)
+        {
+            auto x = xt::xtensor<T, 1>::from_shape({n});
+            for (std::size_t i = 0; i < n; ++i)
+            {
+                x(i) = static_cast<T>(i);
+            }
+            xt::xtensor<T, 1> res = xt::xtensor<T, 1>::from_shape({n});
+            res.fill(T(-1));
+            xt::noalias(res) = T(3) * x - T(1);
+            xt::xtensor<T, 1> inplace = x;
+            inplace += x;
+            for (std::size_t i = 0; i < n; ++i)
+            {
+                EXPECT_EQ(res(i), static_cast<T>(3 * i) - T(1));
+                EXPECT_EQ(inplace(i), static_cast<T>(2 * i));
+            }
+        }
+    }
+
+    TEST(xassign, linear_assign_all_tail_lengths)
+    {
+        check_linear_assign_sizes<float>();
+        check_linear_assign_sizes<double>();
+        check_linear_assign_sizes<int>();
+    }
 }
