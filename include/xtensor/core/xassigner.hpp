@@ -695,8 +695,8 @@ namespace xt
         struct is_arithmetic_expression<xfunction<F, CT...>>
             : std::bool_constant<
                   (std::is_same_v<F, negate> || std::is_same_v<F, plus> || std::is_same_v<F, minus>
-                   || std::is_same_v<F, multiplies> || std::is_same_v<F, divides>)
-                  && (is_arithmetic_expression<std::decay_t<CT>>::value && ...)>
+                   || std::is_same_v<F, multiplies>
+                   || std::is_same_v<F, divides>) &&(is_arithmetic_expression<std::decay_t<CT>>::value&&...)>
         {
         };
     }
@@ -720,8 +720,7 @@ namespace xt
         size_type i = begin;
         // Only for cheap loads: with four call sites the compiler stops inlining costly ones,
         // such as math functions. Integer operations do not benefit either.
-        if constexpr (detail::is_arithmetic_expression<E2>::value
-                      && std::is_floating_point_v<typename E1::value_type>)
+        if constexpr (detail::is_arithmetic_expression<E2>::value && std::is_floating_point_v<typename E1::value_type>)
         {
             for (; i + 4 * simd_size <= end; i += 4 * simd_size)
             {
