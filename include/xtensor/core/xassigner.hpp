@@ -724,7 +724,7 @@ namespace xt
     {
         using tmp_size_type = typename E1::size_type;
         using argument_type = std::decay_t<decltype(*m_rhs)>;
-        using result_type = std::decay_t<decltype(*m_lhs)>;
+        using result_type = typename E1::value_type;
         constexpr bool needs_cast = has_assign_conversion<argument_type, result_type>::value;
 
         tmp_size_type s = m_e1.size();
