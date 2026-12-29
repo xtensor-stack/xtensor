@@ -125,6 +125,36 @@ installation mode you choose, you can add *xtensor* to your project using cmake:
     target_include_directories(your_target PUBLIC ${xtensor_INCLUDE_DIRS})
     target_link_libraries(your_target PUBLIC xtensor)
 
+Using CMake FetchContent
+------------------------
+
+To configure both dependencies as part of your CMake project, use
+``FetchContent``. The following example pins compatible releases of *xtl* and
+*xtensor*. Declare and make *xtl* available first, since *xtensor* uses its
+``xtl`` target if it already exists.
+
+.. code:: cmake
+
+    cmake_minimum_required(VERSION 3.29)
+    project(example LANGUAGES CXX)
+
+    include(FetchContent)
+    FetchContent_Declare(xtl
+        GIT_REPOSITORY https://github.com/xtensor-stack/xtl.git
+        GIT_TAG 0.8.0)
+    FetchContent_MakeAvailable(xtl)
+
+    FetchContent_Declare(xtensor
+        GIT_REPOSITORY https://github.com/xtensor-stack/xtensor.git
+        GIT_TAG 0.27.2)
+    FetchContent_MakeAvailable(xtensor)
+
+    add_executable(example main.cpp)
+    target_link_libraries(example PRIVATE xtensor)
+
+The ``xtensor`` target supplies the headers and required C++ standard; there is
+no need to add include paths manually. *xtl* 0.8.0 requires CMake 3.29.
+
 .. _header-migration:
 
 Migrating from xtensor 0.25 or earlier
