@@ -1126,8 +1126,9 @@ namespace xt
             template <class It>
             inline value_type operator()(It begin, It end) const
             {
-                // have to cast to signed int otherwise -1 can lead to overflow
-                return m_comp(signed_idx_type(*begin) + m_k, signed_idx_type(*(begin + 1)))
+                // The final two indices select the row and column of each matrix.
+                // Cast to a signed type to handle negative offsets.
+                return m_comp(signed_idx_type(*(end - 2)) + m_k, signed_idx_type(*(end - 1)))
                            ? m_source.element(begin, end)
                            : value_type(0);
             }
@@ -1248,6 +1249,8 @@ namespace xt
      * @brief Extract lower triangular matrix from xexpression. The parameter k selects the
      *        offset of the diagonal.
      *
+     * For arrays of rank greater than two, apply the mask to the final two axes.
+     *
      * @param arr the input array
      * @param k the diagonal above which to zero elements. 0 (default) selects the main diagonal,
      *          k < 0 is below the main diagonal, k > 0 above.
@@ -1273,6 +1276,8 @@ namespace xt
     /**
      * @brief Extract upper triangular matrix from xexpression. The parameter k selects the
      *        offset of the diagonal.
+     *
+     * For arrays of rank greater than two, apply the mask to the final two axes.
      *
      * @param arr the input array
      * @param k the diagonal below which to zero elements. 0 (default) selects the main diagonal,

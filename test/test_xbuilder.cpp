@@ -598,6 +598,42 @@ namespace xt
         ASSERT_EQ(expected_3, t3);
     }
 
+    TEST(xbuilder, triangular_batched)
+    {
+        xtensor<int, 3> a = {{{1, 2, 3}, {4, 5, 6}}, {{7, 8, 9}, {10, 11, 12}}};
+        xarray<int, layout_type::column_major> column_major = a;
+        for (int k : {-1, 0, 1})
+        {
+            xarray<int> upper = xarray<int>::from_shape(a.shape());
+            xarray<int> lower = xarray<int>::from_shape(a.shape());
+            for (std::size_t b = 0; b < 2; ++b)
+            {
+                for (std::size_t i = 0; i < 2; ++i)
+                {
+                    for (std::size_t j = 0; j < 3; ++j)
+                    {
+                        const int diagonal = static_cast<int>(j) - static_cast<int>(i);
+                        upper(b, i, j) = diagonal >= k ? a(b, i, j) : 0;
+                        lower(b, i, j) = diagonal <= k ? a(b, i, j) : 0;
+                    }
+                }
+            }
+            EXPECT_EQ(upper, xt::eval(xt::triu(a, k)));
+            EXPECT_EQ(lower, xt::eval(xt::tril(a, k)));
+            EXPECT_EQ(upper, xt::eval(xt::triu(column_major, k)));
+            EXPECT_EQ(lower, xt::eval(xt::tril(column_major, k)));
+
+            auto rank_four = xt::reshape_view(a, std::array<std::size_t, 4>{2, 1, 2, 3});
+            EXPECT_EQ(xt::reshape_view(upper, rank_four.shape()), xt::eval(xt::triu(rank_four, k)));
+            EXPECT_EQ(xt::reshape_view(lower, rank_four.shape()), xt::eval(xt::tril(rank_four, k)));
+        }
+
+        // A leading broadcast index must not change the matrix mask.
+        xarray<int> matrix = {{1, 2, 3}, {4, 5, 6}};
+        EXPECT_EQ(3, xt::triu(matrix)(1, 0, 2));
+        EXPECT_EQ(4, xt::tril(matrix, -1)(0, 1, 0));
+    }
+
     TEST(xbuilder, diagonal)
     {
         xarray<double> e = {{1, 2, 3}, {4, 5, 6}, {7, 8, 9}};
