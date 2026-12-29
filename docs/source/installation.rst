@@ -101,6 +101,16 @@ On Windows platforms, from the source directory:
 dependencies and installs libraries. *xtensor* installation from cmake assumes
 this folder contains ``include`` and ``lib`` subfolders.
 
+The xeus-cpp tag configuration is installed to
+``etc/xeus-cpp/tags.d/xtensor.json`` under the install prefix. Packagers can set
+``-DXTENSOR_CONF_DIR=share/xeus-cpp`` to install it under
+``share/xeus-cpp/tags.d`` instead, or use an absolute directory such as
+``-DXTENSOR_CONF_DIR=/etc/xeus-cpp``. If you change the destination, configure
+the xeus-cpp kernel's ``XCPP_TAGCONFS_DIR`` to point to the resulting
+``tags.d`` directory. xeus-cpp reads only that directory, so include any other
+tag configurations the kernel needs there. The ``xtensor.tag`` file still
+installs under ``share/xeus-cpp/tagfiles``.
+
 See the :doc:`build-options` section for more details about cmake options.
 
 Although not officially supported, *xtensor* can be installed with MinGW:
