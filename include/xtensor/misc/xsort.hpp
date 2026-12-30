@@ -1053,7 +1053,7 @@ namespace xt
     inline auto
     quantile(E&& e, const T (&probas)[N], std::ptrdiff_t axis, quantile_method method = quantile_method::linear)
     {
-        return quantile(std::forward<E>(e), adapt(probas, {N}), axis, method);
+        return quantile<T>(std::forward<E>(e), adapt(probas, {N}), axis, method);
     }
 
     /**
@@ -1070,14 +1070,14 @@ namespace xt
     template <class T = double, class E, class P>
     inline auto quantile(E&& e, const P& probas, quantile_method method = quantile_method::linear)
     {
-        return quantile(xt::ravel(std::forward<E>(e)), probas, 0, method);
+        return quantile<T>(xt::ravel(std::forward<E>(e)), probas, 0, method);
     }
 
     // Static proba array overload
     template <class T = double, class E, std::size_t N>
     inline auto quantile(E&& e, const T (&probas)[N], quantile_method method = quantile_method::linear)
     {
-        return quantile(std::forward<E>(e), adapt(probas, {N}), method);
+        return quantile<T>(std::forward<E>(e), adapt(probas, {N}), method);
     }
 
     /****************
