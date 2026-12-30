@@ -550,6 +550,23 @@ namespace xt
         }
     }
 
+    TEST(xsort, quantile_preserves_computation_type)
+    {
+        const xt::xarray<float> data = {1.f, 2.f, 3.f, 4.f};
+        const xt::xarray<float> probas = {0.25f, 0.75f};
+        const xt::xarray<float> expected = {1.75f, 3.25f};
+        auto check = [&](const auto& q)
+        {
+            EXPECT_TRUE((std::is_same_v<typename std::decay_t<decltype(q)>::value_type, float>));
+            EXPECT_EQ(q, expected);
+        };
+
+        check(xt::quantile<float>(data, probas, 0));
+        check(xt::quantile<float>(data, {0.25f, 0.75f}, 0));
+        check(xt::quantile<float>(data, probas));
+        check(xt::quantile<float>(data, {0.25f, 0.75f}));
+    }
+
     TEST(xsort, median)
     {
         xt::xtensor<float, 2> a = {{3, 4, 2, 1}, {1, 1, 3, 2}, {9, 9, 9, 9}, {12, 12, 12, 12}, {5, 5, 5, 5}};
