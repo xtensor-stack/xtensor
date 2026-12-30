@@ -8,11 +8,18 @@
  ****************************************************************************/
 
 
+#include <cmath>
+#include <complex>
 #include <cstddef>
+#include <limits>
 
 #include "xtensor/containers/xarray.hpp"
 #include "xtensor/containers/xtensor.hpp"
+#include "xtensor/core/xmath.hpp"
+#include "xtensor/generators/xbuilder.hpp"
 #include "xtensor/optional/xoptional_assembly.hpp"
+#include "xtensor/reducers/xreducer.hpp"
+#include "xtensor/views/xview.hpp"
 
 #include "test_common.hpp"
 #include "test_common_macros.hpp"
@@ -885,4 +892,93 @@ namespace xt
 
 #undef XOPERATION_TEST_TYPES
 
+    // all, any and == read contiguous operands in blocks: put the one differing element at
+    // every position around the block boundaries.
+    TEST(xoperation, boolean_reductions_every_position)
+    {
+        for (std::size_t n : {0u, 1u, 15u, 16u, 17u, 63u, 64u, 65u, 130u})
+        {
+            const xt::xtensor<int, 1> ones = xt::ones<int>({n});
+            EXPECT_TRUE(xt::all(ones));
+            EXPECT_EQ(xt::any(ones), n != 0);
+            EXPECT_TRUE(ones == ones);
+            for (std::size_t p = 0; p < n; ++p)
+            {
+                auto a = ones;
+                a(p) = 0;
+                EXPECT_FALSE(xt::all(a));
+                EXPECT_TRUE(xt::any(xt::equal(a, 0)));
+                EXPECT_FALSE(xt::any(a * 0));
+                EXPECT_FALSE(a == ones);
+                EXPECT_TRUE(a != ones);
+            }
+        }
+    }
+
+    TEST(xoperation, boolean_reductions_non_linear_operands)
+    {
+        xt::xarray<double> a = {{1., 2., 3.}, {4., 5., 6.}};
+        const xt::xarray<double, layout_type::column_major> c = a;
+        const xt::xarray<double> row = {0., 1., 2.};
+
+        EXPECT_TRUE(a == c);
+        EXPECT_TRUE(xt::all(a + c > 1.));
+        EXPECT_TRUE(xt::all(a > row));
+        EXPECT_FALSE(xt::any(a < row));
+        EXPECT_TRUE(xt::all(xt::view(a, xt::all(), 2) > 2.));
+        EXPECT_FALSE(xt::any(xt::view(a, xt::all(), 0) > 4.));
+        EXPECT_TRUE(xt::view(a, 1, xt::all()) == xt::xarray<double>({4., 5., 6.}));
+        EXPECT_TRUE(xt::all(xt::arange<double>(1., 7.) > 0.));
+        EXPECT_TRUE(xt::all(xt::sum(a, {0}) > 0.));
+        EXPECT_FALSE(a == row);
+
+        // Large enough for the blockwise path, which these operands must take or skip correctly.
+        xt::xarray<double> big = xt::ones<double>({4, 8});
+        big(1, 2) = 2.;
+        const xt::xarray<double, layout_type::column_major> big_cm = big;
+        EXPECT_TRUE(big == big_cm);
+        EXPECT_TRUE(xt::all(big + big_cm > 1.));
+        EXPECT_TRUE(xt::any(big + big_cm > 3.));
+        EXPECT_TRUE(xt::any(xt::view(big, 1, xt::all()) + xt::view(big_cm, 1, xt::all()) > 3.));
+        EXPECT_FALSE(xt::all(xt::transpose(big) < 2.));
+    }
+
+    TEST(xoperation, allclose_special_values)
+    {
+        const double inf = std::numeric_limits<double>::infinity();
+        const double nan = std::numeric_limits<double>::quiet_NaN();
+        const std::vector<double> values = {0., -0., 1., 1. + 1e-9, -1., 1e300, inf, -inf, nan};
+        for (const double x : values)
+        {
+            for (const double y : values)
+            {
+                for (const bool equal_nan : {false, true})
+                {
+                    bool expected;
+                    if (std::isnan(x) && std::isnan(y))
+                    {
+                        expected = equal_nan;
+                    }
+                    else if (std::isinf(x) && std::isinf(y))
+                    {
+                        expected = x == y;
+                    }
+                    else
+                    {
+                        const double d = std::abs(x - y);
+                        expected = d <= 1e-8 || d <= 1e-5 * std::max(std::abs(x), std::abs(y));
+                    }
+                    const xt::xtensor<double, 1> a = {x};
+                    const xt::xtensor<double, 1> b = {y};
+                    const xt::xtensor<bool, 1> res = xt::isclose(a, b, 1e-5, 1e-8, equal_nan);
+                    EXPECT_EQ(res(0), expected);
+                }
+            }
+        }
+
+        // NaN takes precedence over infinity for a complex number holding both.
+        const xt::xtensor<std::complex<double>, 1> z = {std::complex<double>(nan, inf)};
+        const xt::xtensor<bool, 1> res = xt::isclose(z, z, 1e-5, 1e-8, true);
+        EXPECT_TRUE(res(0));
+    }
 }

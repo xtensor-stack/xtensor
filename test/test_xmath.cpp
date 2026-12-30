@@ -877,6 +877,36 @@ namespace xt
         EXPECT_EQ(rint(a)(0, 0), std::rint(a(0, 0)));
     }
 
+    TEST(xmath, allclose_linear)
+    {
+        // Sizes around the blocks, with a mismatch at both ends of each.
+        for (const std::size_t size : {1u, 4u, 63u, 64u, 65u, 200u})
+        {
+            const xarray<double> a = ones<double>({size});
+            xarray<double> b = a;
+            EXPECT_TRUE(allclose(a, b));
+            for (const std::size_t i : {std::size_t(0), size / 2, size - 1})
+            {
+                b(i) = 2.;
+                EXPECT_FALSE(allclose(a, b));
+                b(i) = 1.;
+            }
+        }
+
+        const xarray<double> a = {{1., 2., 3.}, {4., 5., 6.}};
+        const xarray<double, layout_type::column_major> column = a;
+        const xarray<int> integers = a;
+        const xarray<double> row = {1., 2., 3.};
+        EXPECT_TRUE(allclose(a, column));
+        EXPECT_TRUE(allclose(column, column));
+        EXPECT_TRUE(allclose(a, integers));
+        EXPECT_TRUE(allclose(a, a + 0.));
+        EXPECT_FALSE(allclose(a, a + 1.));
+        EXPECT_FALSE(allclose(a, row));
+        EXPECT_TRUE(allclose(view(a, 0), row));
+        EXPECT_TRUE(allclose(xarray<double>::from_shape({0}), xarray<double>::from_shape({0})));
+    }
+
     TEST(xmath, isclose)
     {
         shape_type shape = {3, 2};
