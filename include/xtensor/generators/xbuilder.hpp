@@ -300,7 +300,7 @@ namespace xt
         template <class T, class S = T, XTL_REQUIRES(integer_with_signed_integer<T, S>)>
         inline auto arange_impl(T start, T stop, S step = 1) noexcept
         {
-            bool empty_cond = (stop - start) / step <= 0;
+            bool empty_cond = step > S(0) ? stop <= start : stop >= start;
             std::size_t shape = 0;
             if (!empty_cond)
             {

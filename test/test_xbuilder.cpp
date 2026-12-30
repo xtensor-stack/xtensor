@@ -173,6 +173,21 @@ namespace xt
         ASSERT_EQ(l4[{3}], 9);
     }
 
+    TEST(xbuilder, arange_signed_step_wider_than_interval)
+    {
+        xarray<int> expected = {2};
+        EXPECT_EQ(xarray<int>(arange(2, 3, 5)), expected);
+        EXPECT_EQ(xarray<int>(arange(2, 1, -5)), expected);
+        EXPECT_EQ(arange(2, 1, 5).size(), 0u);
+        EXPECT_EQ(arange(2, 3, -5).size(), 0u);
+
+        xarray<unsigned> expected_unsigned = {2u};
+        EXPECT_EQ(xarray<unsigned>(arange(2u, 3u, 5)), expected_unsigned);
+        EXPECT_EQ(xarray<unsigned>(arange(2u, 1u, -5)), expected_unsigned);
+        EXPECT_EQ(arange(2u, 1u, 5).size(), 0u);
+        EXPECT_EQ(arange(2u, 3u, -5).size(), 0u);
+    }
+
     TEST(xbuilder, arange_reverse)
     {
         auto a0 = arange(6, 5, -1);
