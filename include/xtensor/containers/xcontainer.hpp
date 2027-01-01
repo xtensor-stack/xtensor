@@ -13,6 +13,7 @@
 #include <algorithm>
 #include <memory>
 #include <stdexcept>
+#include <vector>
 
 #include <xtl/xmeta_utils.hpp>
 #include <xtl/xsequence.hpp>
@@ -243,6 +244,20 @@ namespace xt
     };
 
     /**
+     * Tag type selecting the element preserving overload of
+     * xstrided_container::resize.
+     */
+    struct preserve_elements_t
+    {
+    };
+
+    /**
+     * Tag selecting the element preserving overload of xstrided_container::resize.
+     * @sa xstrided_container::resize(S&&, preserve_elements_t, const value_type&)
+     */
+    constexpr preserve_elements_t preserve_elements{};
+
+    /**
      * @class xstrided_container
      * @brief Partial implementation of xcontainer that embeds the strides and the shape
      *
@@ -279,6 +294,8 @@ namespace xt
         void resize(S&& shape, layout_type l);
         template <class S = shape_type>
         void resize(S&& shape, const strides_type& strides);
+        template <class S = shape_type>
+        void resize(S&& shape, preserve_elements_t, const value_type& value = value_type());
 
         template <class S = shape_type>
         auto& reshape(S&& shape, layout_type layout = base_type::static_layout) &;
@@ -1072,6 +1089,85 @@ namespace xt
         adapt_strides(m_shape, m_strides, m_backstrides);
         m_layout = layout_type::dynamic;
         detail::resize_data_container(this->storage(), compute_size(m_shape));
+    }
+
+    /**
+     * Resizes the container and keeps the elements whose indices are valid
+     * in both the old and the new shape, like std::vector::resize does in 1-D.
+     * The other elements are set to \c value.
+     * The layout of the container is kept, and the number of dimensions cannot change.
+     * @code{.cpp}
+     * xt::xarray<int> a = {{1, 2, 3}, {4, 5, 6}};
+     * a.resize({3, 2}, xt::preserve_elements);
+     * // a is {{1, 2}, {4, 5}, {0, 0}}
+     * @endcode
+     * @param shape the new shape
+     * @param value the value of the elements that did not exist before (default: value_type())
+     */
+    template <class D>
+    template <class S>
+    inline void xstrided_container<D>::resize(S&& shape, preserve_elements_t, const value_type& value)
+    {
+        XTENSOR_PRECONDITION(
+            detail::check_resize_dimension(m_shape, shape),
+            "cannot change the number of dimensions of xtensor"
+        );
+        const std::size_t dim = shape.size();
+        if (m_shape.size() != dim)
+        {
+            XTENSOR_THROW(std::runtime_error, "Cannot change the number of dimensions while preserving elements.");
+        }
+        if (std::equal(std::begin(shape), std::end(shape), std::begin(m_shape)))
+        {
+            return;
+        }
+
+        // Keep a copy of the old elements and of the strides used to address them.
+        std::vector<value_type> old_data(this->storage().cbegin(), this->storage().cend());
+        const inner_strides_type old_strides = m_strides;
+        shape_type common_shape = xtl::make_sequence<shape_type>(dim, size_type(0));
+        auto new_dim = std::begin(shape);
+        for (std::size_t i = 0; i < dim; ++i, ++new_dim)
+        {
+            common_shape[i] = (std::min)(m_shape[i], static_cast<size_type>(*new_dim));
+        }
+
+        resize(std::forward<S>(shape));
+        std::fill(this->storage().begin(), this->storage().end(), value);
+
+        // Copy the elements of the intersection of both shapes, walking it
+        // as a multi-dimensional index.
+        if (compute_size(common_shape) == 0)
+        {
+            return;
+        }
+        shape_type index = xtl::make_sequence<shape_type>(dim, size_type(0));
+        while (true)
+        {
+            size_type old_offset = 0;
+            size_type new_offset = 0;
+            for (std::size_t i = 0; i < dim; ++i)
+            {
+                old_offset += index[i] * static_cast<size_type>(old_strides[i]);
+                new_offset += index[i] * static_cast<size_type>(m_strides[i]);
+            }
+            this->storage()[new_offset] = old_data[old_offset];
+
+            std::size_t i = dim;
+            while (i != 0)
+            {
+                --i;
+                if (++index[i] != common_shape[i])
+                {
+                    break;
+                }
+                index[i] = 0;
+                if (i == 0)
+                {
+                    return;
+                }
+            }
+        }
     }
 
     /**
