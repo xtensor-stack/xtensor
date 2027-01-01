@@ -316,6 +316,19 @@ namespace xt
         if (axes.size() == 0)
         {
             result.resize(e.shape(), e.layout());
+            if constexpr (options_t::has_initial_value)
+            {
+                std::transform(
+                    e.cbegin(),
+                    e.cend(),
+                    result.begin(),
+                    [&reduce_fct, &options](const auto& v)
+                    {
+                        return reduce_fct(result_type(options.initial_value), v);
+                    }
+                );
+                return result;
+            }
             auto cpf = [&reduce_fct, &init_fct](const auto& v)
             {
                 return reduce_fct(static_cast<result_type>(init_fct()), v);
