@@ -1041,6 +1041,20 @@ namespace xt
         EXPECT_EQ(res1, a);
     }
 
+    TEST(xreducer, empty_axes_with_initial)
+    {
+        std::vector<std::size_t> axes;
+        xarray<float> a = {0.f, 1.f};
+        auto lazy = xt::sum(a, axes, initial(1.f));
+        auto immediate = xt::sum(a, axes, initial(1.f) | xt::evaluation_strategy::immediate);
+        EXPECT_EQ(immediate, (xarray<float>{1.f, 2.f}));
+        EXPECT_EQ(immediate, lazy);
+
+        xarray<int, layout_type::column_major> b = {{1, 2}, {3, 4}};
+        auto product = xt::prod(b, axes, xt::keep_dims | initial(3) | xt::evaluation_strategy::immediate);
+        EXPECT_EQ(product, (xarray<int>{{3, 6}, {9, 12}}));
+    }
+
     TEST(xreducer, zero_shape)
     {
         xt::xarray<int> x = xt::zeros<int>({0, 1});
