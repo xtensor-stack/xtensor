@@ -532,6 +532,30 @@ namespace xt
         EXPECT_EQ(c2, e2);
     }
 
+    TEST(xbuilder, vstack_ranked_1d)
+    {
+        xtensor<int, 1> a = {1, 2, 3}, b = {4, 5, 6};
+        xtensor_fixed<int, fixed_shape<3>> f = {7, 8, 9};
+        auto ab = vstack(xtuple(a, b));
+        auto af = vstack(xtuple(a, f));
+        auto fa = vstack(xtuple(f, a));
+
+        static_assert(std::tuple_size_v<typename decltype(ab)::shape_type> == 2);
+        static_assert(std::tuple_size_v<typename decltype(af)::shape_type> == 2);
+        static_assert(std::tuple_size_v<typename decltype(fa)::shape_type> == 2);
+        std::array<std::size_t, 2> shape = {2, 3};
+        EXPECT_EQ(ab.shape(), shape);
+        EXPECT_EQ(af.shape(), shape);
+        EXPECT_EQ(fa.shape(), shape);
+        EXPECT_EQ(ab(1, 2), 6);
+        EXPECT_EQ(af(1, 2), 9);
+        EXPECT_EQ(fa(0, 2), 9);
+        a(0) = 42;
+        EXPECT_EQ(ab(0, 0), 42);
+        EXPECT_EQ(af(0, 0), 42);
+        EXPECT_EQ(fa(1, 0), 42);
+    }
+
     TEST(xbuilder, meshgrid)
     {
         auto mesh = meshgrid(linspace<double>(0.0, 1.0, 3), linspace<double>(0.0, 1.0, 2));
