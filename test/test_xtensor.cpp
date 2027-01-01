@@ -224,6 +224,22 @@ namespace xt
 #endif
     }
 
+    TEST(xtensor, resize_preserve_elements)
+    {
+        xtensor<double, 1> v = {1., 2., 3.};
+        v.resize({5}, xt::preserve_elements);
+        EXPECT_EQ(v, (xtensor<double, 1>{1., 2., 3., 0., 0.}));
+        v.resize({1}, xt::preserve_elements);
+        EXPECT_EQ(v, (xtensor<double, 1>{1.}));
+
+        xtensor<int, 2> a = {{1, 2, 3}, {4, 5, 6}};
+        a.resize({3, 4}, xt::preserve_elements, -1);
+        EXPECT_EQ(a, (xtensor<int, 2>{{1, 2, 3, -1}, {4, 5, 6, -1}, {-1, -1, -1, -1}}));
+        std::array<std::size_t, 2> s = {1, 2};
+        a.resize(s, xt::preserve_elements);
+        EXPECT_EQ(a, (xtensor<int, 2>{{1, 2}}));
+    }
+
     TEST(xtensor, reshape)
     {
         xtensor_dynamic a;

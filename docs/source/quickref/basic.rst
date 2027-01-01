@@ -166,6 +166,20 @@ the same:
     Contrary to STL containers like std::vector, resize do NOT
     preserve elements.
 
+To keep the elements, pass ``xt::preserve_elements``. The elements whose indices
+exist in both the old and the new shape keep their values, and the new elements are
+set to the optional last argument (``value_type()`` by default):
+
+.. code::
+
+    xt::xarray<int> a2 = {{1, 2, 3}, {4, 5, 6}};
+    a2.resize({3, 2}, xt::preserve_elements);
+    // a2 is {{1, 2}, {4, 5}, {0, 0}}
+    a2.resize({3, 3}, xt::preserve_elements, -1);
+    // a2 is {{1, 2, -1}, {4, 5, -1}, {0, 0, -1}}
+
+The number of dimensions cannot change with ``xt::preserve_elements``.
+
 Element access
 --------------
 

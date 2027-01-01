@@ -159,6 +159,73 @@ namespace xt
 #endif
     }
 
+    TEST(xarray, resize_preserve_elements)
+    {
+        {
+            INFO("1-D grow and shrink");
+            xarray<int> a = {1, 2, 3};
+            a.resize({5}, xt::preserve_elements);
+            EXPECT_EQ(a, (xarray<int>{1, 2, 3, 0, 0}));
+            a.resize({2}, xt::preserve_elements);
+            EXPECT_EQ(a, (xarray<int>{1, 2}));
+            a.resize({4}, xt::preserve_elements, -1);
+            EXPECT_EQ(a, (xarray<int>{1, 2, -1, -1}));
+        }
+
+        {
+            INFO("2-D, one axis grows and the other shrinks");
+            xarray<int> a = {{1, 2, 3}, {4, 5, 6}};
+            a.resize({3, 2}, xt::preserve_elements);
+            EXPECT_EQ(a, (xarray<int>{{1, 2}, {4, 5}, {0, 0}}));
+        }
+
+        {
+            INFO("3-D, row major and column major");
+            xarray<int> expected = {{{1, 2, 7}, {3, 4, 7}, {7, 7, 7}}, {{5, 6, 7}, {7, 8, 7}, {7, 7, 7}}};
+            xarray<int, layout_type::row_major> r = {{{1, 2}, {3, 4}}, {{5, 6}, {7, 8}}, {{9, 10}, {11, 12}}};
+            r.resize({2, 3, 3}, xt::preserve_elements, 7);
+            EXPECT_EQ(r, expected);
+
+            xarray<int, layout_type::column_major> c = {{{1, 2}, {3, 4}}, {{5, 6}, {7, 8}}, {{9, 10}, {11, 12}}};
+            c.resize({2, 3, 3}, xt::preserve_elements, 7);
+            EXPECT_EQ(c, expected);
+            EXPECT_EQ(c.layout(), layout_type::column_major);
+        }
+
+        {
+            INFO("dynamic layout keeps its layout");
+            xarray_dynamic a = {{1, 2}, {3, 4}};
+            a.resize({2, 2}, layout_type::column_major);
+            a(0, 0) = 1;
+            a(0, 1) = 2;
+            a(1, 0) = 3;
+            a(1, 1) = 4;
+            a.resize({3, 1}, xt::preserve_elements);
+            EXPECT_EQ(a.layout(), layout_type::column_major);
+            xarray<int> expected = {1, 3, 0};
+            expected.reshape({3, 1});
+            EXPECT_EQ(a, expected);
+        }
+
+        {
+            INFO("empty intersection and same shape");
+            xarray<int> a = {{1, 2}, {3, 4}};
+            a.resize({0, 3}, xt::preserve_elements);
+            EXPECT_EQ(a.size(), 0u);
+            a.resize({2, 2}, xt::preserve_elements, 5);
+            EXPECT_EQ(a, (xarray<int>{{5, 5}, {5, 5}}));
+            a(1, 1) = 9;
+            a.resize({2, 2}, xt::preserve_elements);
+            EXPECT_EQ(a, (xarray<int>{{5, 5}, {5, 9}}));
+        }
+
+        {
+            INFO("the number of dimensions cannot change");
+            xarray<int> a = {1, 2, 3};
+            EXPECT_THROW(a.resize({3, 1}, xt::preserve_elements), std::runtime_error);
+        }
+    }
+
     TEST(xarray, reshape)
     {
         xarray_dynamic a;

@@ -7,6 +7,7 @@
  * The full license is in the file LICENSE, distributed with this software. *
  ****************************************************************************/
 
+#include "xtensor/containers/xadapt.hpp"
 #include "xtensor/containers/xarray.hpp"
 
 #include "test_common.hpp"
@@ -102,6 +103,15 @@ namespace xt
         vec_type v;
         adaptor_type a(v);
         test_resize(a);
+    }
+
+    TEST(xarray_adaptor, resize_preserve_elements)
+    {
+        vec_type v = {1, 2, 3, 4, 5, 6};
+        auto a = xt::adapt(v, std::vector<std::size_t>{2, 3});
+        a.resize({3, 2}, xt::preserve_elements);
+        EXPECT_EQ(a, (xarray<int>{{1, 2}, {4, 5}, {0, 0}}));
+        EXPECT_EQ(v, (vec_type{1, 2, 4, 5, 0, 0}));
     }
 
     TEST(xarray_adaptor, reshape)
