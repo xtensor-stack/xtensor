@@ -7,6 +7,10 @@
  * The full license is in the file LICENSE, distributed with this software. *
  ****************************************************************************/
 
+#ifndef XTENSOR_ENABLE_ASSERT
+#define XTENSOR_ENABLE_ASSERT
+#endif
+
 #include "xtensor/containers/xarray.hpp"
 #include "xtensor/containers/xfixed.hpp"
 #include "xtensor/containers/xtensor.hpp"
@@ -65,5 +69,12 @@ namespace xt
         xt::xtensor<size_t, 2> A = xt::zeros<size_t>(shape);
         ASSERT_TRUE(xt::has_shape(A, shape));
         ASSERT_TRUE(xt::has_shape(A, {2, 3}));
+    }
+
+    TEST(xshape, fixed_shape_scalar_comparison)
+    {
+        xt::xtensor_fixed<int, xt::xshape<2>> bits{3, 4};
+        EXPECT_TRUE(xt::all(bits <= 100));
+        EXPECT_FALSE(xt::any(bits > 100));
     }
 }

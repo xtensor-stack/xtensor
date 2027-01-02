@@ -1183,14 +1183,14 @@ namespace xt
     template <class St, class S, layout_type L>
     inline bool xiterator<St, S, L>::equal(const xiterator& rhs) const
     {
-        XTENSOR_ASSERT(this->shape() == rhs.shape());
+        XTENSOR_ASSERT(same_shape(this->shape(), rhs.shape()));
         return m_linear_index == rhs.m_linear_index;
     }
 
     template <class St, class S, layout_type L>
     inline bool xiterator<St, S, L>::less_than(const xiterator& rhs) const
     {
-        XTENSOR_ASSERT(this->shape() == rhs.shape());
+        XTENSOR_ASSERT(same_shape(this->shape(), rhs.shape()));
         return m_linear_index < rhs.m_linear_index;
     }
 
